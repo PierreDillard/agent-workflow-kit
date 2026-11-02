@@ -31,6 +31,8 @@ State why.
    stabilizes, as required by the project.
 4. Update the task Validation and status.
 5. Continue with the next step only after the current one is green or explicitly blocked.
+   When a step investigates an unknown, open [bounded investigation](references/bounded-investigation.md)
+   to set its attempt budget, and again when an attempt brings no new information.
 
 One task has one goal. One module has one responsibility. One behavior has one obvious owner.
 Avoid unrelated refactors, duplicate state, hidden coupling and unclear cleanup.
