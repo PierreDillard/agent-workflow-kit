@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "knowledge",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Project knowledge indexes: application flows and domain facts",
   "requires": {},
   "skills": [],
@@ -22,6 +22,11 @@
       "id": "main",
       "source": "rules/main.md",
       "point": "session-start"
+    },
+    {
+      "id": "documentation-impact",
+      "source": "rules/documentation-impact.md",
+      "point": "task-validation"
     }
   ],
   "hooks": [],

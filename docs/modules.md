@@ -93,6 +93,11 @@ directory, `{{TASKS_DIR}}/.workflow`), `{{REPORT_TIMEZONE}}` and `{{module-id.se
 - `task-validation`: instruction fragments applied by the workflow agent when validating work.
 - `before-handoff`: instruction fragments applied before replacing a handoff.
 
+The core rules require a documentation impact verdict after technical validation of a
+significant change and before closure. Knowledge and Memory contribute their own checks at
+`task-validation`. Projects with an ECOSYSTEM family can use the same point to route changes
+to the existing owner. A handoff reuses the recorded verdict while its evidence still applies.
+
 Only session-start accepts executable hooks. Other points are instructions, not automatic shell
 callbacks. A hook references a non-editable file declared by that same module; arguments are passed
 without shell interpolation. Each hook has a ten-second timeout. Discovery, dry run, install and
