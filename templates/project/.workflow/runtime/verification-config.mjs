@@ -10,6 +10,11 @@ export const verificationCommands = Object.freeze({
   ACCEPTANCE_COMMAND: 'acceptance',
 });
 
+export const phasedVerificationCommands = Object.freeze({
+  QUICK_CHECK_COMMAND: 'quick',
+  DELIVERY_CHECK_COMMAND: 'delivery',
+});
+
 export function loadVerificationCommands(projectRoot, config) {
   const layout = config === undefined ? locateInstallation(projectRoot) : null;
   if (!layout && config === undefined) return {};
@@ -18,7 +23,7 @@ export function loadVerificationCommands(projectRoot, config) {
   for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
     const separator = line.indexOf('=');
     const key = line.slice(0, separator < 0 ? line.length : separator);
-    if (!Object.hasOwn(verificationCommands, key)) continue;
+    if (!Object.hasOwn(verificationCommands, key) && !Object.hasOwn(phasedVerificationCommands, key)) continue;
     if (separator < 0 || Object.hasOwn(values, key)) throw new Error('Invalid or repeated ' + key + ' in ' + path);
     const value = line.slice(separator + 1);
     if (config !== undefined || !value.startsWith("'")) {

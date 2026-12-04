@@ -66,6 +66,154 @@ function makeModule(setup, moduleId, overrides = {}) {
   return source;
 }
 
+const canUsePseudoTerminal = spawnSync('script', ['--version'], { encoding: 'utf8' }).status === 0;
+const questionnaireTestOptions = { skip: canUsePseudoTerminal ? false : 'requires the util-linux script command' };
+
+function answerQuestionnaire(setup, answers, dryRun = false) {
+  const scriptCommand = 'exec "$AWK_TEST_NODE" "$AWK_TEST_CLI" init --target "$AWK_TEST_PROJECT" ' +
+    '--user-root "$AWK_TEST_USER" --config "$AWK_TEST_CONFIG" --profile minimal --local' +
+    (dryRun ? ' --dry-run' : '');
+  return spawnSync('script', ['-q', '-e', '-c', scriptCommand, '/dev/null'], {
+    cwd: repository, encoding: 'utf8', input: answers, timeout: 10000,
+    env: { ...process.env, TERM: 'dumb', AWK_TEST_NODE: process.execPath, AWK_TEST_CLI: join(repository, 'bin/ants.mjs'),
+      AWK_TEST_PROJECT: setup.project, AWK_TEST_USER: setup.user, AWK_TEST_CONFIG: setup.config },
+  });
+}
+
+function answerLines(answers) { return answers.join('\n') + '\n'; }
+
+test('interactive init always asks about commands, verification phases and local startup', questionnaireTestOptions, context => {
+  const setup = fixture(context, 'LINT_COMMAND=exit 99\n');
+  const answers = [
+    '', '', '', '', 'work/', 'develop/team', '', 'qa/custom', '',
+    "printf '%s' 'built successfully' > build-ran",
+    'touch test-ran', ':skip', 'touch quick-ran', 'touch delivery-ran', 'touch dev-ran',
+    'local database', 'http://localhost:3000/health',
+  ];
+  const result = answerQuestionnaire(setup, answerLines(answers));
+  assert.equal(result.status, 0, result.error ?? result.stdout + result.stderr);
+  for (const prompt of [/Build command/, /Test command/, /Lint command .*\[exit 99\]/, /Quick check after an edit/,
+    /Local check command required before a PR or merge/, /Local start command/, /How to tell the project is ready/]) {
+    assert.match(result.stdout, prompt);
+  }
+  assert.doesNotMatch(result.stdout, /changed package|Acceptance check command|Branches requiring a PR|Performance metric/);
+  const environment = read(setup, `${kit}/kit.env`);
+  assert.match(environment, /FEATURE_BRANCH_PREFIX='work\/'/);
+  assert.match(environment, /DEVELOPMENT_BRANCH='develop\/team'/);
+  assert.match(environment, /TEST_BRANCH='qa\/custom'/);
+  assert.match(environment, /LINT_COMMAND=''\n/);
+  assert.match(environment, /DEV_SERVICES='local database'/);
+  assert.match(environment, /DEV_READY='http:\/\/localhost:3000\/health'/);
+  const markers = ['build-ran', 'test-ran', 'quick-ran', 'delivery-ran', 'dev-ran'];
+  assert.ok(markers.every(marker => !existsSync(join(setup.project, marker))));
+  const verify = (...argumentsList) => JSON.parse(command(process.execPath, [
+    'bin/ants.mjs', 'verify', '--target', setup.project, '--json', ...argumentsList,
+  ])).results.map(check => check.name);
+  assert.deepEqual(verify('--phase', 'quick'), ['quick']);
+  assert.ok(existsSync(join(setup.project, 'quick-ran')));
+  assert.ok(!existsSync(join(setup.project, 'test-ran')));
+  assert.deepEqual(verify(), ['test', 'build']);
+  assert.equal(read(setup, 'build-ran'), 'built successfully');
+  assert.ok(!existsSync(join(setup.project, 'delivery-ran')));
+  assert.deepEqual(verify('--phase', 'delivery'), ['delivery']);
+  assert.ok(existsSync(join(setup.project, 'delivery-ran')));
+  assert.ok(!existsSync(join(setup.project, 'dev-ran')));
+  assert.match(read(setup, '.codex/skills/project-workflow/SKILL.md'), /DEV_COMMAND.*DEV_SERVICES.*DEV_READY/);
+  assert.match(read(setup, '.codex/skills/branch-router/SKILL.md'), /TEST_BRANCH/);
+});
+
+test('interactive init suggests commands and asks about package scope only for a workspace', questionnaireTestOptions, context => {
+  const setup = fixture(context);
+  writeFileSync(join(setup.project, 'package.json'), JSON.stringify({
+    packageManager: 'pnpm@9.0.0', workspaces: ['packages/*'],
+    scripts: { build: 'build', test: 'test', lint: 'lint', 'test:quick': 'quick' },
+  }));
+  mkdirSync(join(setup.project, '.github/workflows'), { recursive: true });
+  writeFileSync(join(setup.project, '.github/workflows/maintenance.yml'), 'on: workflow_dispatch\n');
+  const answers = [...Array(14).fill(''), ':skip', 'Run pnpm --filter <package> test'];
+  const result = answerQuestionnaire(setup, answerLines(answers));
+  assert.equal(result.status, 0, result.error ?? result.stdout + result.stderr);
+  assert.match(result.stdout, /Build command .*\[pnpm run build\]/);
+  assert.match(result.stdout, /Quick check after an edit .*\[pnpm run test:quick\]/);
+  assert.match(result.stdout, /how to target the changed package/);
+  assert.doesNotMatch(result.stdout, /How to tell the project is ready|Acceptance check command|Branches requiring a PR|Performance metric/);
+  const environment = read(setup, `${kit}/kit.env`);
+  assert.match(environment, /BUILD_COMMAND='pnpm run build'/);
+  assert.match(environment, /PACKAGE_CHECK_SCOPE='Run pnpm --filter <package> test'/);
+});
+
+test('interactive init finds CI, end-to-end and benchmark signals independently of package scope', questionnaireTestOptions, context => {
+  const setup = fixture(context);
+  writeFileSync(join(setup.project, 'package.json'), JSON.stringify({
+    packageManager: 'npm@10.0.0', scripts: { 'test:e2e': 'run e2e', benchmark: 'run benchmark' },
+  }));
+  mkdirSync(join(setup.project, '.github/workflows'), { recursive: true });
+  writeFileSync(join(setup.project, '.github/workflows/check.yml'), 'name: Checks\non: [pull_request]\n');
+  const git = (...argumentsList) => command('git', ['-C', setup.project, ...argumentsList]);
+  git('-c', 'user.name=Workflow Test', '-c', 'user.email=workflow@example.invalid',
+    '-c', 'core.hooksPath=/dev/null', 'commit', '--allow-empty', '-qm', 'Initialize fixture');
+  git('branch', 'develop');
+  git('branch', 'qa');
+  const answers = [
+    ...Array(15).fill(''), '', 'Search returns the fixture result', 'qa requires a PR and CI Checks',
+    'Search response under 200 ms via npm run benchmark',
+  ];
+  const result = answerQuestionnaire(setup, answerLines(answers));
+  assert.equal(result.status, 0, result.error ?? result.stdout + result.stderr);
+  assert.match(result.stdout, /Permanent development branch .*\[develop\]/);
+  assert.match(result.stdout, /Permanent test branch .*\[qa\]/);
+  assert.match(result.stdout, /Acceptance check command .*\[npm run test:e2e\]/);
+  assert.match(result.stdout, /Branches requiring a PR and CI checks required before merge/);
+  assert.match(result.stdout, /Performance metric, .*\[npm run benchmark\]/);
+  assert.doesNotMatch(result.stdout, /how to target the changed package/);
+  const environment = read(setup, `${kit}/kit.env`);
+  assert.match(environment, /DEVELOPMENT_BRANCH='develop'/);
+  assert.match(environment, /TEST_BRANCH='qa'/);
+  assert.match(environment, /ACCEPTANCE_COMMAND='npm run test:e2e'/);
+  assert.match(environment, /ACCEPTANCE_PROCEDURE='Search returns the fixture result'/);
+  assert.match(environment, /BRANCH_DELIVERY_RULES='qa requires a PR and CI Checks'/);
+  assert.match(environment, /PERFORMANCE_CHECK='Search response under 200 ms via npm run benchmark'/);
+});
+
+test('interactive init records an explicitly selected custom branch policy', questionnaireTestOptions, context => {
+  const setup = fixture(context);
+  const localPolicy = 'Work from integration and promote through qa.\n';
+  writeFileSync(join(setup.project, 'fixture-branch-policy.md'), localPolicy);
+  const answers = ['', '', '', 'custom', 'fixture-branch-policy.md', 'develop', 'integration', 'qa', '', ...Array(6).fill('')];
+  const result = answerQuestionnaire(setup, answerLines(answers));
+  assert.equal(result.status, 0, result.error ?? result.stdout + result.stderr);
+  assert.match(result.stdout, /Path to your branch policy file/);
+  assert.doesNotMatch(result.stdout, /Work branch prefix/);
+  assert.equal(read(setup, `${kit}/branch-policy.md`), localPolicy);
+  assert.match(read(setup, `${kit}/kit.env`), /INTEGRATION_BRANCH='integration'/);
+});
+
+test('noninteractive init reads existing config and delivery falls back to standard checks', context => {
+  const setup = fixture(context, 'TEST_COMMAND=true\nDEVELOPMENT_BRANCH=custom/development\nDEV_COMMAND=exit 99\n');
+  const output = install(setup);
+  assert.doesNotMatch(output, /Quick check after an edit|Local start command/);
+  const environment = read(setup, `${kit}/kit.env`);
+  assert.match(environment, /DEVELOPMENT_BRANCH='custom\/development'/);
+  assert.match(environment, /DEV_COMMAND='exit 99'/);
+  const delivery = command(process.execPath, ['bin/ants.mjs', 'verify', '--target', setup.project, '--phase', 'delivery', '--json']);
+  assert.deepEqual(JSON.parse(delivery).results.map(check => check.name), ['test']);
+});
+
+test('interactive init cancellation and dry-run preserve the project', questionnaireTestOptions, context => {
+  const setup = fixture(context);
+  const before = snapshot(setup.project);
+  const excluded = read(setup, '.git/info/exclude');
+  const cancelled = answerQuestionnaire(setup, '\n\x04');
+  assert.equal(cancelled.status, 1, cancelled.error ?? cancelled.stdout + cancelled.stderr);
+  assert.match(cancelled.stdout, /Aborted; no files were written/);
+  const preview = answerQuestionnaire(setup, answerLines(Array(15).fill('')), true);
+  assert.equal(preview.status, 0, preview.error ?? preview.stdout + preview.stderr);
+  assert.match(preview.stdout, /Quick check after an edit/);
+  assert.deepEqual(snapshot(setup.project), before);
+  assert.deepEqual(snapshot(setup.user), {});
+  assert.equal(read(setup, '.git/info/exclude'), excluded);
+});
+
 test('core branch preflight and Git hook use the configured flat branch policy', context => {
   const setup = fixture(context, 'DEFAULT_BRANCH=integration\nFEATURE_BRANCH_PREFIX=work/\n');
   const git = (argumentsList, expectedSuccess = true) =>

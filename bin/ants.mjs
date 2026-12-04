@@ -9,9 +9,10 @@ import { installOrAdd } from '../templates/project/.workflow/runtime/manage.mjs'
 import { loadCatalog, officialModules } from '../templates/project/.workflow/runtime/catalog.mjs';
 import { refine } from '../templates/project/.workflow/runtime/refine.mjs';
 import { verify } from '../templates/project/.workflow/runtime/verify.mjs';
-import { verificationCommands } from '../templates/project/.workflow/runtime/verification-config.mjs';
+import { verificationCommands, phasedVerificationCommands } from '../templates/project/.workflow/runtime/verification-config.mjs';
 import { doctor } from '../templates/project/.workflow/runtime/doctor.mjs';
 import { locateInstallation, validateTasksDirectory } from '../templates/project/.workflow/runtime/layout.mjs';
+import { branchRoleKeys, initQuestions, projectQuestionSettings } from './init-questionnaire.mjs';
 
 const kitRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const usage = `Usage: ants <command> [options]
@@ -30,6 +31,7 @@ Options:
   --dry-run              Show the plan without writing anything
   -y, --yes              Use defaults without questions; apply an update without asking
   --config FILE          Project configuration (see examples/project.env)
+  --phase NAME           Select verification for quick or delivery (default: standard checks)
   --integrity            Include declarative installation checks in verify
   --json                 Print a machine-readable verification report
   --timeout SECONDS      Time budget for verification commands (default: 300)
@@ -47,11 +49,12 @@ Options:
   --expect-plan HASH     Apply exactly the update plan printed by --dry-run
   --revision SHA         Require this exact checkout revision for update`;
 
+const checkKeys = [...Object.keys(verificationCommands), ...Object.keys(phasedVerificationCommands)];
 const configurationKeys = ['PROJECT_NAME', 'DEFAULT_BRANCH', 'BRANCH_STRATEGY', 'FEATURE_BRANCH_PREFIX', 'BRANCH_POLICY_FILE',
-  'TASKS_DIR', 'DEV_COMMAND', ...Object.keys(verificationCommands), 'REQUIRE_PRECOMMIT',
+  'TASKS_DIR', 'DEV_COMMAND', ...projectQuestionSettings, ...checkKeys, 'REQUIRE_PRECOMMIT',
   'INSTALL_GLOBAL_SKILLS', 'REPORT_TIMEZONE', 'TRACK_TASKS_DIR'];
 const shellKeys = ['PROJECT_NAME', 'TASKS_DIR', 'DEFAULT_BRANCH', 'BRANCH_STRATEGY', 'FEATURE_BRANCH_PREFIX',
-  'DEV_COMMAND', ...Object.keys(verificationCommands), 'REQUIRE_PRECOMMIT', 'INSTALL_GLOBAL_SKILLS'];
+  'DEV_COMMAND', ...projectQuestionSettings, ...checkKeys, 'REQUIRE_PRECOMMIT', 'INSTALL_GLOBAL_SKILLS'];
 
 function git(args) {
   const result = spawnSync('git', args, { encoding: 'utf8' });
@@ -70,7 +73,7 @@ function detectDefaultBranch(projectRoot) {
 function parseArguments(argumentsList) {
   const options = { catalogs: [join(kitRoot, 'modules')], sources: [], settings: {}, positional: [], dryRun: false, yes: false };
   const valueFlags = { '--target': 'target', '--config': 'config', '--tasks-dir': 'tasksDirectory', '--user-root': 'userRoot',
-    '--profile': 'profile', '--timeout': 'timeout', '--record': 'record', '--tip': 'tip', '--approve-plan': 'approvePlan', '--expect-plan': 'expectPlan', '--revision': 'revision' };
+    '--profile': 'profile', '--phase': 'phase', '--timeout': 'timeout', '--record': 'record', '--tip': 'tip', '--approve-plan': 'approvePlan', '--expect-plan': 'expectPlan', '--revision': 'revision' };
   while (argumentsList.length) {
     const flag = argumentsList.shift();
     if (flag === '--json') { options.json = true; continue; }
@@ -126,16 +129,19 @@ async function askAll(questions) {
   const lines = [], waiting = [];
   let closed = false;
   prompt.on('line', line => waiting.length ? waiting.shift()(line) : lines.push(line));
+  prompt.on('SIGINT', () => prompt.close());
   prompt.on('close', () => { closed = true; while (waiting.length) waiting.shift()(null); });
   const nextLine = () => lines.length ? Promise.resolve(lines.shift()) : closed ? Promise.resolve(null) : new Promise(resolve => waiting.push(resolve));
   try {
     const answers = {};
-    for (const [key, question, fallback] of questions) {
+    const questionnaire = typeof questions === 'function' ? questions(answers) : questions;
+    for (const [key, question, fallback, canSkip] of questionnaire) {
       prompt.setPrompt(`${question} [${fallback}]: `);
       prompt.prompt();
       const line = await nextLine();
       if (line === null) throw new Error('Aborted; no files were written');
-      answers[key] = line.trim() || fallback;
+      const answer = line.trim();
+      answers[key] = canSkip && answer === ':skip' ? '' : answer || fallback;
     }
     return answers;
   } finally { prompt.close(); }
@@ -153,18 +159,17 @@ async function install(options) {
   const values = { PROJECT_NAME: basename(projectRoot),
     DEFAULT_BRANCH: configuration.DEFAULT_BRANCH ?? detectDefaultBranch(projectRoot), BRANCH_STRATEGY: 'flat',
     FEATURE_BRANCH_PREFIX: 'dev/', BRANCH_POLICY_FILE: '', TASKS_DIR: 'tasks', DEV_COMMAND: '',
-    ...Object.fromEntries(Object.keys(verificationCommands).map(key => [key, ''])), REQUIRE_PRECOMMIT: 'false', INSTALL_GLOBAL_SKILLS: 'true',
+    ...Object.fromEntries([...checkKeys, ...projectQuestionSettings].map(key => [key, ''])), REQUIRE_PRECOMMIT: 'false', INSTALL_GLOBAL_SKILLS: 'true',
     REPORT_TIMEZONE: 'Europe/Paris', TRACK_TASKS_DIR: 'true', ...configuration };
   if (options.tasksDirectory) values.TASKS_DIR = options.tasksDirectory;
   if (options.local) values.TRACK_TASKS_DIR = 'false';
   if (!values.PROJECT_NAME) values.PROJECT_NAME = basename(projectRoot);
   let selection = options.modules ? undefined : options.profile;
   if (!options.yes && process.stdin.isTTY) {
-    const questions = [['PROJECT_NAME', 'Project name', values.PROJECT_NAME], ['TASKS_DIR', 'Kit directory (tasks and workflow)', values.TASKS_DIR],
-      ['DEFAULT_BRANCH', 'Default branch', values.DEFAULT_BRANCH], ['BRANCH_STRATEGY', 'Branch strategy flat|trunk|custom', values.BRANCH_STRATEGY]];
-    if (!options.modules && !options.profile && !options.sources.length) questions.push(['SELECTION', `Modules (profile minimal|continuity|complete, or ids among ${officialModules.join(',')})`, 'minimal']);
-    if (!options.local) questions.push(['TRACK', 'Version the kit directory in Git? y|n', 'y']);
-    const answers = await askAll(questions);
+    const refs = git(['-C', projectRoot, 'for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes']) ?? '';
+    const branchNames = [...new Set(refs.split('\n').map(ref => ref.replace(/^refs\/(?:heads\/|remotes\/[^/]+\/)/, '')))];
+    const answers = await askAll(currentAnswers =>
+      initQuestions(options, values, configuration, projectRoot, branchNames, currentAnswers));
     Object.assign(values, Object.fromEntries(Object.entries(answers).filter(([key]) => configurationKeys.includes(key))));
     if (answers.TRACK) values.TRACK_TASKS_DIR = /^y(es)?$/i.test(answers.TRACK) ? 'true' : 'false';
     if (answers.SELECTION) {
@@ -173,18 +178,27 @@ async function install(options) {
     }
   }
   if (!['flat', 'trunk', 'custom'].includes(values.BRANCH_STRATEGY)) throw new Error('Invalid BRANCH_STRATEGY');
+  for (const key of branchRoleKeys) {
+    if (values[key] && (values[key].startsWith('-') || git(['-C', projectRoot, 'check-ref-format', `refs/heads/${values[key]}`]) === null)) {
+      throw new Error(`Invalid ${key}: ${values[key]}`);
+    }
+  }
   const requirePrecommit = checkBoolean(values, 'REQUIRE_PRECOMMIT');
   const installGlobalSkills = checkBoolean(values, 'INSTALL_GLOBAL_SKILLS');
   const trackTasksDirectory = checkBoolean(values, 'TRACK_TASKS_DIR');
   validateTasksDirectory(values.TASKS_DIR);
-  if (values.BRANCH_STRATEGY === 'custom' && !(values.BRANCH_POLICY_FILE && existsSync(values.BRANCH_POLICY_FILE))) throw new Error('Custom strategy requires BRANCH_POLICY_FILE');
+  let branchPolicy = values.BRANCH_POLICY_FILE;
+  if (values.BRANCH_STRATEGY === 'custom') {
+    if (branchPolicy && !existsSync(branchPolicy)) branchPolicy = resolve(projectRoot, branchPolicy);
+    if (!branchPolicy || !existsSync(branchPolicy)) throw new Error('Custom strategy requires BRANCH_POLICY_FILE');
+  }
   const userRoot = options.userRoot ?? process.env.CODEX_WORKFLOW_USER_ROOT ?? process.env.HOME;
   installOrAdd({ command: 'install', target: projectRoot, kitRoot, catalogs: options.catalogs, sources: options.sources,
     settings: options.settings, dryRun: options.dryRun, modules: options.modules, profile: selection, userRoot,
     configuration: { projectName: values.PROJECT_NAME, tasksDirectory: values.TASKS_DIR, reportTimezone: values.REPORT_TIMEZONE,
       userRoot, installGlobalSkills, requirePrecommit, defaultBranch: values.DEFAULT_BRANCH, branchStrategy: values.BRANCH_STRATEGY,
       featureBranchPrefix: values.FEATURE_BRANCH_PREFIX },
-    shellValues: Object.fromEntries(shellKeys.map(key => [key, values[key]])), branchPolicy: values.BRANCH_POLICY_FILE,
+    shellValues: Object.fromEntries(shellKeys.map(key => [key, values[key]])), branchPolicy,
     kitVersion: readFileSync(join(kitRoot, 'VERSION'), 'utf8').trim() });
   if (!trackTasksDirectory && !options.dryRun) excludeFromGit(projectRoot, values.TASKS_DIR);
 }
@@ -221,7 +235,7 @@ async function main() {
   const options = parseArguments([...rest]);
   if (options.help || command === 'help' || command === '--help' || command === '-h') { console.log(usage); return; }
   if (command === 'verify' || command === 'refine') {
-    const allowed = command === 'verify' ? ['target', 'config', 'timeout', 'integrity', 'json', 'userRoot'] : ['target', 'record', 'tip', 'approvePlan'];
+    const allowed = command === 'verify' ? ['target', 'config', 'phase', 'timeout', 'integrity', 'json', 'userRoot'] : ['target', 'record', 'tip', 'approvePlan'];
     const incompatible = Object.keys(options).find(key => !allowed.includes(key) && !['catalogs', 'sources', 'settings', 'positional', 'dryRun', 'yes'].includes(key));
     const hasInstallOptions = options.catalogs.length > 1 || options.sources.length || Object.keys(options.settings).length || options.dryRun || options.yes;
     if (incompatible || hasInstallOptions || options.positional.length !== (command === 'refine' ? 1 : 0)) {
@@ -235,7 +249,7 @@ async function main() {
   if (command === 'verify') {
     return verify(resolveTarget(options.target), options);
   }
-  if (options.json || options.integrity || options.timeout !== undefined) throw new Error('--json, --integrity and --timeout are verify-only options');
+  if (options.json || options.integrity || options.phase !== undefined || options.timeout !== undefined) throw new Error('--json, --integrity, --phase and --timeout are verify-only options');
   if (['install', 'init'].includes(command) || command === 'add') {
     if (options.expectPlan || options.revision) throw new Error('--expect-plan and --revision are update-only options');
   }

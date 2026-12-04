@@ -89,6 +89,12 @@ do not install the module implicitly. Suspend documentary writes, not an indepen
 and authorised code change. With Knowledge, follow its initialisation rules: existing project
 guidance is the starting point, and ANTS documentation complements it rather than copying it.
 
+## Project verification and local startup
+
+- After an edit, run `ants verify --phase quick` when `QUICK_CHECK_COMMAND` is set and the task calls for local verification. Use `PACKAGE_CHECK_SCOPE` to target the affected package if configured.
+- Before a PR or merge, use `ants verify --phase delivery` for the configured delivery check, or the standard checks when no delivery command is configured. Use `ACCEPTANCE_PROCEDURE` for any applicable manual check and report what was observed.
+- When runtime validation is needed, use `DEV_COMMAND` with `DEV_SERVICES` and confirm the `DEV_READY` signal when configured. Treat `PERFORMANCE_CHECK` as the project's measurement procedure when the performance route applies.
+
 ## Integration proof before expansion
 
 Identify any uncertain integration that could invalidate the solution. Prove the smallest real

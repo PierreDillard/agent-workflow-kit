@@ -36,6 +36,11 @@ Read the index first. Load individual tasks or memory themes only when the curre
   Check the branch against the task intent even when the command succeeds.
 - `custom`: read `{{KIT_DIR}}/branch-policy.md`; it is the only branch-policy authority.
 
+Use the configured `DEVELOPMENT_BRANCH`, `INTEGRATION_BRANCH`, `TEST_BRANCH` and
+`STAGING_BRANCH` to identify delivery targets by role. Apply `BRANCH_DELIVERY_RULES` to
+the selected target when present. The configured branch strategy still governs the base
+and merge direction for feature work.
+
 Classify by change intent, not merely by the file touched. Mixed intents become separate atomic
 changes. Never create, switch, merge, commit or push unless the user explicitly requests it.
 

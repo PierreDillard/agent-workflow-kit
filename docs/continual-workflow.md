@@ -25,7 +25,20 @@ npx ants-kit verify --config ./project.env --json --timeout 120
 npx ants-kit verify --integrity
 ~~~
 
-Commands run once in the table order from the project Git root. They run through Bash with
+In a terminal, `ants init` asks for the main checks and local startup settings. It suggests
+commands from recognized package scripts when the package manager can be identified. The
+questionnaire also uses recognizable workspace, CI, end-to-end testing and benchmark files
+or settings from `--config` to decide which follow-up questions apply. Press Enter to
+accept the displayed default or enter `:skip` to clear an optional answer. Installation
+records answers without running the project commands.
+
+Plain `ants verify` runs the standard checks in the table. Use `ants verify --phase quick`
+to run only `QUICK_CHECK_COMMAND` after an edit, or `ants verify --phase delivery` to run
+`DELIVERY_CHECK_COMMAND` when configured. If no delivery command is set, the delivery phase
+runs the standard checks. Use the local startup and project-specific guidance in
+[project.env](../examples/project.env) for checks that require the application or a manual step.
+
+Standard commands run in the table order from the project Git root. They run through Bash with
 the invoking user's permissions. Blank entries are omitted. `--integrity` adds the checks
 shared with `doctor`, including module-defined document links and indexes when installed.
 Those checks retain their declared warning or failure level. An integrity failure stops

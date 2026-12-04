@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 import { checkState, loadState } from './doctor.mjs';
-import { loadVerificationCommands, verificationCommands } from './verification-config.mjs';
+import { loadVerificationCommands, phasedVerificationCommands, verificationCommands } from './verification-config.mjs';
 
 function elapsed(started) {
   return Math.round(performance.now() - started);
@@ -57,7 +57,10 @@ function checkInstallation(projectRoot, userRoot) {
   }
 }
 
-export async function verify(projectRoot, { config, integrity, json, timeout = '300', userRoot } = {}) {
+export async function verify(projectRoot, { config, integrity, json, phase, timeout = '300', userRoot } = {}) {
+  if (phase !== undefined && !['quick', 'delivery'].includes(phase)) {
+    throw new Error('--phase must be quick or delivery');
+  }
   const budgetSeconds = Number(timeout);
   if (!/^\d+$/.test(timeout) || !Number.isSafeInteger(budgetSeconds) || budgetSeconds < 1 || budgetSeconds > 86400) {
     throw new Error('--timeout must be a number of seconds between 1 and 86400');
@@ -67,7 +70,13 @@ export async function verify(projectRoot, { config, integrity, json, timeout = '
   const results = [];
   if (integrity) results.push({ name: 'integrity', ...checkInstallation(projectRoot, userRoot) });
   const values = results[0]?.status === 'fail' ? {} : loadVerificationCommands(projectRoot, config);
-  const checks = Object.entries(verificationCommands)
+  let selectedCommands = verificationCommands;
+  if (phase === 'quick') {
+    selectedCommands = { QUICK_CHECK_COMMAND: phasedVerificationCommands.QUICK_CHECK_COMMAND };
+  } else if (phase === 'delivery' && values.DELIVERY_CHECK_COMMAND?.trim()) {
+    selectedCommands = { DELIVERY_CHECK_COMMAND: phasedVerificationCommands.DELIVERY_CHECK_COMMAND };
+  }
+  const checks = Object.entries(selectedCommands)
     .filter(([key]) => values[key]?.trim())
     .map(([key, name]) => ({ name, command: values[key] }));
   let interrupted = false;
@@ -89,7 +98,10 @@ export async function verify(projectRoot, { config, integrity, json, timeout = '
       console.log(status.toUpperCase().padEnd(11) + name + (details.length ? ' (' + details.join(', ') + ')' : ''));
       for (const warning of warnings) console.log('WARN       ' + warning);
     }
-    if (!results.length) console.log('No checks configured. Use --config FILE or --integrity.');
+    if (!results.length) {
+      console.log(phase === 'quick' ? 'No quick check configured. Set QUICK_CHECK_COMMAND or run verify for standard checks.'
+        : 'No checks configured. Use --config FILE or --integrity.');
+    }
     else console.log(results.filter(result => result.status === 'pass').length + '/' + results.length + ' checks passed');
   }
   process.exitCode = passed ? 0 : 1;
