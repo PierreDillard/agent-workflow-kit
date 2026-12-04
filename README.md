@@ -50,7 +50,18 @@ npx ants-kit add knowledge quality
 
 `npx ants-kit list` shows the available modules. Choose `architecture` explicitly; even the `complete` profile leaves it out. To fit your team's conventions, set branch policy and verification commands in a [project configuration](examples/project.env), or build a module from the [project notes example](examples/modules/project-notes/module.json) and [module guide](docs/modules.md).
 
-### New in 0.8.0
+### New in 0.9.0
+
+- **Configure the project during installation.** Interactive `ants init` asks about Git conventions,
+  project checks and local startup. Project signals determine which follow-up questions apply.
+  See [project checks](docs/project-checks.md).
+- **Load documentation on demand.** The [documentation index](docs/README.md) routes by theme.
+  Tasks and decisions use the same size budgets, and superseded material has a separate
+  [archive path](docs/document-pattern.md#find-archived-material).
+- **Check documentation impact before closing a change.** Knowledge and Memory route the check
+  to the relevant theme and reuse the recorded verdict at handoff while the evidence still applies.
+
+### Added in 0.8.0
 
 - **Run project checks.** `ants verify` runs the commands in your
   [project configuration](examples/project.env). Add `--integrity` to check the kit
@@ -62,7 +73,7 @@ npx ants-kit add knowledge quality
 
 - **Protect the default branch.** With the flat branch strategy, ANTS checks the branch before
   development starts or resumes. You can also activate the Git hook to block direct commits on
-  the default branch. See [branch protection](docs/modules.md#development-branch-protection).
+  the default branch. See [branch protection](docs/branch-protection.md).
 - **Test a workflow change.** With `quality` installed, start with a
   [workflow retrospective](modules/quality/skills/workflow-retro/SKILL.md) on a named task or incident.
   Compare the existing and proposed rules, then use `ants refine` to check the recorded evidence and
@@ -72,7 +83,7 @@ npx ants-kit add knowledge quality
 
 - **Review the work.** The [base rules](templates/project/.workflow/base-rules.md) tell the agent not to create branches, commit, push or merge without your authorization. These are instructions, not a permission sandbox; keep using your agent's approval settings.
 - **Choose where the records live.** Commit `tasks/` to share it, or use `--local` at installation to exclude that directory only in this clone. Agent entry points still live in `.claude/`, `.codex/`, `CLAUDE.md` and `AGENTS.md`. Some skills are also exported to your home directory by default; set `INSTALL_GLOBAL_SKILLS=false` in your project configuration to keep them project-local.
-- **Review changes to the kit itself.** `npx ants-kit@latest update` shows a plan and asks before applying it. Updates preserve editable project records and refuse conflicts in managed files. See the [update and migration guide](docs/modules.md#update-an-installed-kit).
+- **Review changes to the kit itself.** `npx ants-kit@latest update` shows a plan and asks before applying it. Updates preserve editable project records and refuse conflicts in managed files. See the [update and migration guide](docs/kit-updates.md#update-an-installed-kit).
 
 ## Compatibility
 

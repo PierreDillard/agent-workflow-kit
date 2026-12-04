@@ -59,7 +59,7 @@ testing; it is not a user install path (see README).
 
 ## Current release posture
 
-`VERSION` is `0.4.0`, which makes the index/annex document pattern mandatory (the `doc-pattern`
-core skill, the base-rules clause and the `index` check); `0.3.0` added the Knowledge module.
+The version comes from `VERSION` and `package.json`. The [document pattern guide](docs/document-pattern.md)
+describes the index, annex and archive rules and how modules check them.
 Fresh Claude/Codex/Copilot discovery checks are still to be recorded. Linux is the tested platform. The project is MIT;
 `THIRD_PARTY_NOTICES.md` retains the notices for the skills attributed to Matt Pocock.

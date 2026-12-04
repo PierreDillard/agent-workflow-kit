@@ -81,7 +81,8 @@ source change invalidates approval and returns status to `implemented`. `done-ch
 status `implemented`. A commit is separate evidence, not a status or proof of review.
 Record the reason for `blocked`. Missing files or contradictory evidence must be reported, never
 filled with invented completion. Status-only updates are direct edits, not task restructuring.
-Never delete an indexed task: mark it cancelled with the reason.
+Record a cancelled task's reason. Archive retired tasks through `doc-pattern`, preserving
+their state and evidence behind the archive index.
 
 The Trace is a proposed commit message, not authorization to commit. Keep it aligned with the work
 actually performed.

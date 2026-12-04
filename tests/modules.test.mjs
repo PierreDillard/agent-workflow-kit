@@ -404,14 +404,18 @@ test('doctor warns, without failing, on oversized editable themes and indexes', 
   const setup = fixture(context);
   install(setup, ['--modules', 'tasks,memory,bugs']);
   const tasks = join(setup.project, 'planning notes/tasks');
-  const oversized = ['memory/networking.md', 'decisions/storage.md', 'bugs/parser.md', 'todo/dev-example/README.md'];
-  for (const path of [...oversized, 'memory/small.md']) mkdirSync(join(tasks, path, '..'), { recursive: true });
-  for (const path of oversized) writeFileSync(join(tasks, path), 'x'.repeat(16385));
-  writeFileSync(join(tasks, 'memory/small.md'), '# Small theme\n');
+  const oversizedIndexes = ['DECISIONS.md', 'todo/README.md', 'todo/dev-example/README.md'];
+  const oversizedAnnexes = ['memory/networking.md', 'decisions/storage.md', 'bugs/parser.md', 'todo/dev-example/01-long-task.md'];
+  for (const path of [...oversizedIndexes, ...oversizedAnnexes]) mkdirSync(join(tasks, path, '..'), { recursive: true });
+  for (const path of oversizedIndexes) writeFileSync(join(tasks, path), 'x'.repeat(8193));
+  for (const path of oversizedAnnexes) writeFileSync(join(tasks, path), 'x'.repeat(16385));
+  writeFileSync(join(tasks, 'todo/dev-example/02-at-budget.md'), 'x'.repeat(16384));
   const output = command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')]);
-  for (const path of oversized) assert.match(output, new RegExp(`warn  Size limit exceeded: planning notes/tasks/${path}`));
-  assert.doesNotMatch(output, /small\.md/);
-  assert.match(output, /0 failure\(s\), 4 warning\(s\)/);
+  for (const path of [...oversizedIndexes, ...oversizedAnnexes]) {
+    assert.ok(output.includes(`warn  Size limit exceeded: planning notes/tasks/${path}`), output);
+  }
+  assert.doesNotMatch(output, /02-at-budget\.md/);
+  assert.match(output, /0 failure\(s\), 7 warning\(s\)/);
 });
 
 test('document pattern: doc-pattern skill mirrored, mandatory clause composed, routing enforced', context => {

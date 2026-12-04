@@ -31,11 +31,22 @@ An index over 8 KiB:
 2. Move each group into a sub-index (`<sub-family>/README.md`) that follows the same shape.
 3. Replace the moved rows with one row per sub-index. Depth is allowed; prose in an index is not.
 
-## Retiring a theme
+## Archive superseded material
 
-Mark the row as retired with its reason and keep the annex, or delete both in the same action.
-Never leave a row pointing at a deleted file, and never delete an annex another annex links to
-without updating that link.
+When an active file exceeds its budget, split current sections by responsibility and move
+superseded sections to the archive. Keep historical evidence in files with one theme each.
+
+1. In `{{TASKS_DIR}}/history/README.md`, add a routing row to the family index, such as
+   `history/tasks/README.md` or `history/memory/README.md`. Reuse an existing archive index
+   that already owns the material.
+2. In the archive family index, add one row per archived annex with keywords that identify
+   when a reader needs the evidence. Use the same 8 KiB index and 16 KiB annex budgets.
+3. Remove obsolete rows from the active index. If a section still relies on the archived
+   evidence, link to it from that section. Update references to moved files and keep decisions,
+   task states and evidence intact.
+
+Open the archive index only when seeking historical evidence. Keep it out of session-start
+routing and active task lists.
 
 ## Reading, for symmetry
 
