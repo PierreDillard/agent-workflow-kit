@@ -118,7 +118,7 @@ test('interactive init always asks about commands, verification phases and local
   assert.deepEqual(verify('--phase', 'delivery'), ['delivery']);
   assert.ok(existsSync(join(setup.project, 'delivery-ran')));
   assert.ok(!existsSync(join(setup.project, 'dev-ran')));
-  assert.match(read(setup, '.codex/skills/project-workflow/SKILL.md'), /DEV_COMMAND.*DEV_SERVICES.*DEV_READY/);
+  assert.match(read(setup, '.codex/skills/project-workflow/references/verification.md'), /DEV_COMMAND.*DEV_SERVICES.*DEV_READY/);
   assert.match(read(setup, '.codex/skills/branch-router/SKILL.md'), /TEST_BRANCH/);
 });
 
@@ -383,6 +383,10 @@ for (const [profile, selection, modules] of [
     assert.equal(read(setup, skillPath), source);
     assert.match(read(setup, skillPath), /Without Knowledge, explicitly report\s+"Knowledge is not installed"/);
     assert.match(read(setup, skillPath), /Do not\s+create a task, memory entry, alternate index\/annex/);
+    assert.match(source, /\| Pull request \|[^\n]*references\/verification\.md[^\n]*before opening/);
+    assert.match(source, /\| Merge \|[^\n]*references\/verification\.md[^\n]*before merging[^\n]*With Quality/);
+    assert.match(source, /Before the first code edit[^\n]*`validate-task`[^]*?external contract within a single layer/);
+    assert.match(source, /If the task specifies all applicable checks, run them directly\.\s+When checks need selecting or reconciling, use \[verification\]\(references\/verification\.md\)/);
     for (const reference of source.matchAll(/\]\(([^)]+\.md)\)/g)) {
       assert.equal(existsSync(resolve(setup.project, client, 'skills/project-workflow', reference[1])), true, reference[1]);
     }
@@ -537,7 +541,7 @@ test('continuity: handoff instructions are installed and session start selects o
   assert.match(handoffSkill, /handoff\/<safe-branch>\.md/);
   assert.match(handoffSkill, /Resolve the current branch with `branch-router`/);
   assert.match(read(setup, `${kit}/PROJECT_RULES.md`), /Before ending unfinished work,\s*use `project-handoff`/);
-  assert.match(read(setup, '.claude/skills/project-workflow/SKILL.md'), /`project-handoff` before ending unfinished work/);
+  assert.match(read(setup, '.claude/skills/project-workflow/references/verification.md'), /`project-handoff` before ending unfinished work/);
   command('git', ['-C', setup.project, 'switch', '-q', '-c', 'dev/first']);
   const handoffDirectory = join(setup.project, state(setup).configuration.tasksDirectory, 'handoff');
   mkdirSync(handoffDirectory, { recursive: true });
