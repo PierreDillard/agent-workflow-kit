@@ -66,7 +66,9 @@ those modules. Adding a companion later recomposes shared rules and activates ma
 Dependencies run before dependents; unrelated modules use sorted IDs; contributions within a module
 retain manifest order. Reporting's handoff fragment is a built-in example of conditional composition.
 
-The doctor checks dependencies, managed hashes/modes, mirrored skills and declarative checks.
+The doctor checks dependencies, managed hashes, the executable bit of managed files, mirrored skills
+and declarative checks. Other permission bits are not compared: Git does not keep them, and a checkout
+under umask 002 writes 0664 for a file recorded as 0644.
 `file` checks presence, `json` additionally parses JSON, `timezone` also validates its `timezone`
 field, `links` requires every relative Markdown link to name an existing file, and `index` adds to
 `links` the rule that every table row of an index carries a Markdown link, so a row routes instead
