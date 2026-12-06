@@ -21,7 +21,7 @@ export function checkPrecommit(projectRoot) {
 }
 
 // Git keeps only the executable bit: a checkout under umask 002 turns a recorded 0644 into 0664.
-const isExecutable = mode => (mode & 0o100) !== 0;
+export const isExecutable = mode => (mode & 0o100) !== 0;
 
 export function checkState(state, roots) {
   resolveModules(new Map(), [], state.modules);

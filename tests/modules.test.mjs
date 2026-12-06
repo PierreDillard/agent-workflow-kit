@@ -412,7 +412,13 @@ test('doctor and update accept permission bits Git does not track, but not a cha
   chmodSync(rules, 0o664);
   chmodSync(skill, 0o600);
   assert.match(doctor(true), /0 failure\(s\)/);
-  assert.match(preview(setup).output, /^Plan: /m);
+  const { plan } = preview(setup);
+  const previousSkill = readFileSync(skill, 'utf8');
+  command(process.execPath, [join(setup.source, 'bin/ants.mjs'), 'update', '--target', setup.project, '--expect-plan', plan]);
+  assert.notEqual(readFileSync(skill, 'utf8'), previousSkill);
+  assert.equal(lstatSync(skill).mode & 0o777, 0o600);
+  assert.equal(lstatSync(rules).mode & 0o777, 0o664);
+  assert.match(doctor(true), /0 failure\(s\)/);
   chmodSync(rules, 0o755);
   assert.match(doctor(false), /Managed file changed: project:planning notes\/tasks\/\.workflow\/PROJECT_RULES\.md/);
   assert.match(update(setup, ['--dry-run'], false), /Managed file changed/);

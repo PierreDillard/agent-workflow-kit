@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { safePath, digest } from './paths.mjs';
 import { loadCatalog, verifyCheck, resolveModules } from './catalog.mjs';
 import { materializeModule, materializeCore, composeRules, composeComponents } from './compose.mjs';
-import { loadState, checkState } from './doctor.mjs';
+import { loadState, checkState, isExecutable } from './doctor.mjs';
 import { applyPlan } from './transaction.mjs';
 import { captureSource, checkSourceLineage } from './update-source.mjs';
 import { layoutFor, pointerBlock, pointerPattern, validateTasksDirectory } from './layout.mjs';
@@ -115,6 +115,11 @@ export function updateKit(options) {
     if (!migrating || file.editable) throw new Error(`Managed file removal unsupported: ${keyOf(file)}; explicit migration required`);
     removals.push({ root: file.root, path: file.path, remove: true, expected: file.sha256 });
   }
+  const guards = previous.files.map(file => {
+    const path = safePath(roots[file.root], file.path);
+    return [keyOf(file), digest(readFileSync(path)), lstatSync(path).mode & 0o777];
+  });
+  const installedModes = new Map(guards.map(([key, , mode]) => [key, mode]));
   const seen = new Set();
   const writes = [];
   const files = previous.files.filter(file => !removals.some(removal => keyOf(removal) === keyOf(file)));
@@ -126,8 +131,12 @@ export function updateKit(options) {
     if (prior && (prior.owner !== entry.owner || prior.editable !== entry.editable)) throw new Error(`File ownership/editability changed: ${key}; explicit migration required`);
     if (prior?.editable && !entry.rewrite) { if (!options.quiet) console.log(`PRESERVE ${key}`); continue; }
     const path = safePath(roots[entry.root], entry.path);
-    if (prior && !entry.rewrite) entry.expected = prior.sha256;
-    else if (!prior && existsSync(path)) throw new Error(`Collision: ${key}`);
+    if (prior && !entry.rewrite) {
+      entry.expected = prior.sha256;
+      const installedMode = installedModes.get(key);
+      const executableBitChanges = isExecutable(installedMode) !== isExecutable(entry.mode);
+      entry.mode = executableBitChanges ? (installedMode & 0o666) | (entry.mode & 0o111) : installedMode;
+    } else if (!prior && existsSync(path)) throw new Error(`Collision: ${key}`);
     writes.push(entry);
     const record = { root: entry.root, path: entry.path, mode: entry.mode, owner: entry.owner, editable: entry.editable, sha256: digest(entry.content) };
     const index = files.findIndex(file => keyOf(file) === key);
@@ -141,10 +150,6 @@ export function updateKit(options) {
   if (migrating) writes.push(...removals, { root: 'project', path: previousLayout.inventory, remove: true, expected: digest(inventoryContent) },
     { root: 'project', path: layout.inventory, mode: 0o644, content: inventory });
   else writes.push({ root: 'project', path: layout.inventory, mode: 0o644, content: inventory, expected: digest(inventoryContent) });
-  const guards = previous.files.map(file => {
-    const path = safePath(roots[file.root], file.path);
-    return [keyOf(file), digest(readFileSync(path)), lstatSync(path).mode & 0o777];
-  });
   const plan = digest(JSON.stringify({ source, guards, inventory: digest(inventoryContent),
     writes: writes.map(entry => [keyOf(entry), entry.mode, entry.remove ? 'remove' : digest(entry.content)]) }));
   // `quiet` is the apply pass of an already displayed plan; `showDiff: false` keeps a preview to its file list.

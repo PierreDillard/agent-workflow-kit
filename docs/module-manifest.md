@@ -68,7 +68,9 @@ retain manifest order. Reporting's handoff fragment is a built-in example of con
 
 The doctor checks dependencies, managed hashes, the executable bit of managed files, mirrored skills
 and declarative checks. Other permission bits are not compared: Git does not keep them, and a checkout
-under umask 002 writes 0664 for a file recorded as 0644.
+under umask 002 writes 0664 for a file recorded as 0644. Updating a managed file preserves its
+installed permissions. If the kit changes whether the file is executable, the update applies the
+kit's execute bits and keeps the installed read and write permissions.
 `file` checks presence, `json` additionally parses JSON, `timezone` also validates its `timezone`
 field, `links` requires every relative Markdown link to name an existing file, and `index` adds to
 `links` the rule that every table row of an index carries a Markdown link, so a row routes instead
