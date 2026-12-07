@@ -404,6 +404,26 @@ for (const [profile, selection, modules] of [
   assert.match(command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')]), /0 failure/);
 });
 
+test('doctor and update accept permission bits Git does not track, but not a changed executable bit', context => {
+  const setup = updateFixture(context, ['--profile', 'minimal']);
+  const doctor = healthy => command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')], healthy);
+  const rules = join(setup.project, kit, 'PROJECT_RULES.md');
+  const skill = join(setup.project, '.claude/skills/project-workflow/SKILL.md');
+  chmodSync(rules, 0o664);
+  chmodSync(skill, 0o600);
+  assert.match(doctor(true), /0 failure\(s\)/);
+  const { plan } = preview(setup);
+  const previousSkill = readFileSync(skill, 'utf8');
+  command(process.execPath, [join(setup.source, 'bin/ants.mjs'), 'update', '--target', setup.project, '--expect-plan', plan]);
+  assert.notEqual(readFileSync(skill, 'utf8'), previousSkill);
+  assert.equal(lstatSync(skill).mode & 0o777, 0o600);
+  assert.equal(lstatSync(rules).mode & 0o777, 0o664);
+  assert.match(doctor(true), /0 failure\(s\)/);
+  chmodSync(rules, 0o755);
+  assert.match(doctor(false), /Managed file changed: project:planning notes\/tasks\/\.workflow\/PROJECT_RULES\.md/);
+  assert.match(update(setup, ['--dry-run'], false), /Managed file changed/);
+});
+
 test('doctor warns, without failing, on oversized editable themes and indexes', context => {
   const setup = fixture(context);
   install(setup, ['--modules', 'tasks,memory,bugs']);

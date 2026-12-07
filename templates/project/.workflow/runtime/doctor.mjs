@@ -20,12 +20,15 @@ export function checkPrecommit(projectRoot) {
   catch { throw new Error('Required executable pre-commit hook missing'); }
 }
 
+// Git keeps only the executable bit: a checkout under umask 002 turns a recorded 0644 into 0664.
+export const isExecutable = mode => (mode & 0o100) !== 0;
+
 export function checkState(state, roots) {
   resolveModules(new Map(), [], state.modules);
   for (const file of state.files) {
     const path = safePath(roots[file.root], file.path);
     const content = readFileSync(path);
-    if (!file.editable && (digest(content) !== file.sha256 || (lstatSync(path).mode & 0o777) !== file.mode)) throw new Error(`Managed file changed: ${file.root}:${file.path}`);
+    if (!file.editable && (digest(content) !== file.sha256 || isExecutable(lstatSync(path).mode) !== isExecutable(file.mode))) throw new Error(`Managed file changed: ${file.root}:${file.path}`);
   }
   const warnings = [];
   for (const module of state.modules) for (const check of module.checks) {
