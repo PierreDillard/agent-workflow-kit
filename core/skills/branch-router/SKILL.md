@@ -5,7 +5,7 @@ description: Resolve the current Git branch, its task workspace, merge direction
 
 # Branch Router
 
-Read `{{KIT_DIR}}/kit.env`, then inspect `git status -sb` and `git branch --show-current`.
+Use current `{{KIT_DIR}}/kit.env` values (read once), then inspect `git status -sb` and `git branch --show-current`.
 
 ## Branch-owned context
 
@@ -18,7 +18,7 @@ Only for the corresponding modules listed in `{{KIT_DIR}}/PROJECT_RULES.md`, for
 `<safe-branch>` is the exact branch name with `/` replaced by `-`. The branch directly selects
 its memory and handoff; task paths may belong to an effort and remain valid across branch changes.
 
-Read the index first. Load individual tasks or memory themes only when the current action needs them.
+Use a known task path directly. Otherwise consult its index. Load only relevant memory themes.
 
 ## Routing and preflight
 

@@ -11,7 +11,8 @@ description: Confirm objective, invariants, ownership boundaries, scope and acce
 - When an implementation request leaves a product or architecture decision ambiguous.
 - After a user correction changes an invariant, boundary or expected behavior.
 
-Skip questions, read-only audits and isolated fast changes whose contract is already explicit.
+Skip read-only questions and audits. Skip isolated explicit edits only when none of the
+triggers above applies. A single file can change an external contract.
 
 ## Process
 

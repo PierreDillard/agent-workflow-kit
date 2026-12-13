@@ -65,6 +65,32 @@ test('verify uses literal installed commands, reports integrity warnings and kee
   assert.equal(existsSync(join(root, 'unintended')), false);
 });
 
+test('verify summary bounds output while preserving full logs and actual command exits', context => {
+  const { root, write } = fixture(context);
+  const verify = (...flags) => spawnSync(process.execPath, [cli, 'verify', '--config', 'checks.env', '--summary', ...flags],
+    { cwd: root, encoding: 'utf8', env: { ...process.env, TMPDIR: root } });
+  write('checks.env', 'TYPECHECK_COMMAND=echo good\nTEST_COMMAND=printf "%100000s" x; echo diagnostic >&2; exit 17\nBUILD_COMMAND=exit 9\n');
+  const result = verify('--json');
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr, '');
+  assert.ok(result.stdout.length < 4096);
+  const { results } = JSON.parse(result.stdout);
+  assert.deepEqual(results.map(check => check.code), [0, 17, 9]);
+  assert.equal(readFileSync(results[0].logPath, 'utf8'), 'good\n');
+  assert.equal(results[0].tail, undefined);
+  assert.equal(readFileSync(results[1].logPath, 'utf8'), 'x'.padStart(100000) + 'diagnostic\n');
+  assert.match(results[1].tail, /diagnostic/);
+  assert.equal(results[2].tail, '');
+  const plain = verify();
+  assert.equal(plain.status, 1);
+  assert.match(plain.stdout, /exit 17.*test\.log[\s\S]*diagnostic/);
+  write('checks.env', 'TEST_COMMAND=echo success\n');
+  const success = verify();
+  assert.equal(success.status, 0);
+  assert.match(success.stdout, /PASS.*exit 0.*test\.log/);
+  assert.doesNotMatch(success.stdout, /success/);
+});
+
 test('verify fails closed without checks and spends a single bounded command budget', context => {
   const { root, ants, write } = fixture(context);
   const empty = ants('verify', '--json');

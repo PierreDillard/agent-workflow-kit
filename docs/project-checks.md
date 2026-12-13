@@ -49,3 +49,14 @@ can stop them on timeout or interruption.
 Exit status 0 means at least one check ran and every selected check passed. With `--json`,
 stdout contains the report and command logs go to stderr. The report records outcomes and
 durations. Redirect stdout to a file if you want to link it as evidence.
+
+## Short verification output
+
+Use `ants verify --summary` for verbose checks. Each executed command writes combined
+stdout and stderr to a private temporary log. The report includes its path, duration and
+exit code or termination status. Failures include the last 2,048 bytes of output. Inspect
+the log for earlier diagnostics. With `--json`, these fields are `logPath` and `tail`.
+The same checks, timeout and exit rules apply. Integrity warnings remain visible.
+
+Logs may contain sensitive output. Keep needed evidence privately, remove disposable
+logs after review and avoid relying on temporary files for long-term handoff.

@@ -16,8 +16,7 @@ For planning or implementation, apply these gates when Quality is installed:
 
 ## Implementation gates
 
-With Quality, apply `next-change` and `reuse` in the order given by the router. Resolve these
-additional gates when their triggers apply:
+With Quality, apply triggered gates before editing.
 
 - `architect` before new/moved files or refactoring, `consistency-check` when introducing
   constructs across owning layers. Follow their design input before finalizing a task if it
@@ -25,8 +24,3 @@ additional gates when their triggers apply:
 - Lifecycle ownership ambiguity → `resource-ownership`; failure propagation → `failure-containment`;
   uncertain API/type guarantees → `type-honesty`; utility replacement → `replace-not-add`.
 - `tdd` for requested test-first development; `code-simplification` for clarity refactors.
-
-An isolated change with an explicit contract skips inapplicable design/validation gates;
-small diff size alone does not establish isolation. Shared state, external contracts or lifecycle
-risk require the corresponding gates. `validate-task` follows its own applicability and approval
-rules; an existing confirmed contract is not an excuse to skip technical verification.

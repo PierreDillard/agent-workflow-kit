@@ -17,9 +17,9 @@ code owning the first observable signal. Load other sections when a decision or 
 check needs them. Reuse the task's objective, scope, owner, risk and verification. State
 only missing or changed decisions. Check for an existing test or probe before writing one.
 
-If the installed project provides `write-task`, create or select the branch task before the first
-edit. A change without a task is acceptable only for a read-only answer or a genuinely trivial,
-isolated correction; state why.
+Select the existing task or use the installed `write-task` to create a missing one before
+editing. Only read-only work or a genuinely trivial isolated correction may omit a record.
+State why.
 
 ## Atomic loop
 

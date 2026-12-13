@@ -34,6 +34,7 @@ Options:
   --phase NAME           Select verification for quick or delivery (default: standard checks)
   --integrity            Include declarative installation checks in verify
   --json                 Print a machine-readable verification report
+  --summary              Save verify output locally and show only failure tails
   --timeout SECONDS      Time budget for verification commands (default: 300)
   --record PATH          Refinement record relative to the project root
   --tip SHA              Exact refinement evidence commit
@@ -76,6 +77,7 @@ function parseArguments(argumentsList) {
     '--profile': 'profile', '--phase': 'phase', '--timeout': 'timeout', '--record': 'record', '--tip': 'tip', '--approve-plan': 'approvePlan', '--expect-plan': 'expectPlan', '--revision': 'revision' };
   while (argumentsList.length) {
     const flag = argumentsList.shift();
+    if (flag === '--summary') { options.summary = true; continue; }
     if (flag === '--json') { options.json = true; continue; }
     if (flag === '--integrity') { options.integrity = true; continue; }
     if (flag === '--dry-run') { options.dryRun = true; continue; }
@@ -235,7 +237,7 @@ async function main() {
   const options = parseArguments([...rest]);
   if (options.help || command === 'help' || command === '--help' || command === '-h') { console.log(usage); return; }
   if (command === 'verify' || command === 'refine') {
-    const allowed = command === 'verify' ? ['target', 'config', 'phase', 'timeout', 'integrity', 'json', 'userRoot'] : ['target', 'record', 'tip', 'approvePlan'];
+    const allowed = command === 'verify' ? ['target', 'config', 'phase', 'timeout', 'integrity', 'json', 'summary', 'userRoot'] : ['target', 'record', 'tip', 'approvePlan'];
     const incompatible = Object.keys(options).find(key => !allowed.includes(key) && !['catalogs', 'sources', 'settings', 'positional', 'dryRun', 'yes'].includes(key));
     const hasInstallOptions = options.catalogs.length > 1 || options.sources.length || Object.keys(options.settings).length || options.dryRun || options.yes;
     if (incompatible || hasInstallOptions || options.positional.length !== (command === 'refine' ? 1 : 0)) {
@@ -249,7 +251,7 @@ async function main() {
   if (command === 'verify') {
     return verify(resolveTarget(options.target), options);
   }
-  if (options.json || options.integrity || options.phase !== undefined || options.timeout !== undefined) throw new Error('--json, --integrity, --phase and --timeout are verify-only options');
+  if (options.summary || options.json || options.integrity || options.phase !== undefined || options.timeout !== undefined) throw new Error('--summary, --json, --integrity, --phase and --timeout are verify-only options');
   if (['install', 'init'].includes(command) || command === 'add') {
     if (options.expectPlan || options.revision) throw new Error('--expect-plan and --revision are update-only options');
   }

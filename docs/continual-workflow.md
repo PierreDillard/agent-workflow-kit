@@ -7,3 +7,4 @@ Use the guide for the check or evidence step you need.
 | Compare a rule change | [compare-workflow-rules.md](compare-workflow-rules.md) | retrospective, baseline, candidate, protocol, evidence |
 | Promote a rule change | [promote-workflow-rule.md](promote-workflow-rule.md) | approval, plan fingerprint, rollback, reevaluation |
 | Run project checks | [project-checks.md](project-checks.md) | questionnaire, verify phases, startup, timeout, JSON |
+| Measure context | [workflow-context.md](workflow-context.md) | routing, installed bytes, log volume, limits |

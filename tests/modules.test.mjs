@@ -381,10 +381,18 @@ for (const [profile, selection, modules] of [
   for (const client of ['.claude', '.codex']) {
     const skillPath = join(client, 'skills/project-workflow/SKILL.md');
     assert.equal(read(setup, skillPath), source);
-    assert.match(read(setup, skillPath), /Without Knowledge, explicitly report\s+"Knowledge is not installed"/);
-    assert.match(read(setup, skillPath), /Do not\s+create a task, memory entry, alternate index\/annex/);
-    assert.match(source, /\| Pull request \|[^\n]*references\/verification\.md[^\n]*before opening/);
-    assert.match(source, /\| Merge \|[^\n]*references\/verification\.md[^\n]*before merging[^\n]*With Quality/);
+    assert.match(source, /\[route\]\(references\/routes\.md\) before acting/);
+    const routes = read(setup, client + '/skills/project-workflow/references/routes.md');
+    assert.match(routes, /Without Knowledge, explicitly report\s+"Knowledge is not installed"/);
+    assert.match(routes, /Do not\s+create a task, memory entry, alternate index\/annex/);
+    assert.match(routes, /\| Pull request \|[^\n]*verification\.md[^\n]*before opening/);
+    assert.match(routes, /\| Merge \|[^\n]*verification\.md[^\n]*before merging[^\n]*With Quality/);
+    for (const link of routes.matchAll(/\]\(([^)]+\.md)\)/g)) {
+      assert.ok(existsSync(resolve(setup.project, client, 'skills/project-workflow/references', link[1])));
+    }
+    assert.match(source, /isolated edit[^]*without rewriting the plan/);
+    assert.match(source, /Always apply `next-change` then `reuse`[^]*pause affected edits[^]*contract delta/);
+    assert.match(source, /apply `done-check` after technical checks pass/);
     assert.match(source, /Before the first code edit[^\n]*`validate-task`[^]*?external contract within a single layer/);
     assert.match(source, /If the task specifies all applicable checks, run them directly\.\s+When checks need selecting or reconciling, use \[verification\]\(references\/verification\.md\)/);
     for (const reference of source.matchAll(/\]\(([^)]+\.md)\)/g)) {
@@ -397,6 +405,20 @@ for (const [profile, selection, modules] of [
       }
     }
   }
+  const rules = read(setup, kit + '/PROJECT_RULES.md');
+  assert.match(rules, /Use `write-task` only to create or restructure a task/);
+  const preparation = ['project-workflow', 'branch-router', 'ants'];
+  if (modules.includes('quality')) {
+    preparation.push('next-change', 'reuse');
+    assert.doesNotMatch(read(setup, '.codex/skills/reuse/SKILL.md'), /^context: fork/m);
+    assert.match(read(setup, '.codex/skills/validate-task/SKILL.md'), /single file can change an external contract/);
+    assert.match(rules, /ants verify --summary/);
+  }
+  // One client, one read per file. This measures distributed text, not model tokens.
+  const bytes = Buffer.byteLength(rules) + preparation.reduce((total, skill) =>
+    total + Buffer.byteLength(read(setup, '.codex/skills/' + skill + '/SKILL.md')), 0);
+  assert.ok(bytes <= (modules.includes('quality') ? 16000 : 14000), profile + ' preparation grew to ' + bytes);
+  context.diagnostic(profile + ' scoped preparation (bytes): ' + bytes);
   assert.equal(read(setup, 'local-branch-policy.md'), policy);
   assert.equal(read(setup, `${kit}/branch-policy.md`), policy);
   assert.ok(read(setup, 'AGENTS.md').startsWith(guidance));
