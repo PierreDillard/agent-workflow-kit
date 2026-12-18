@@ -334,6 +334,54 @@ test('workflow-retro ships only to project clients without a routing rule or hoo
   assert.doesNotMatch(read(setup, `${kit}/PROJECT_RULES.md`), /workflow-retro/);
 });
 
+test('bug traces route learning by verdict without new rules, hooks or composed context', context => {
+  const setup = fixture(context, 'INSTALL_GLOBAL_SKILLS=true\n');
+  install(setup, ['--modules', 'tasks,memory,quality,bugs']);
+  const trace = rendered(readFileSync(join(repository, 'modules/bugs/skills/bug-fix-trace/SKILL.md'), 'utf8'));
+  const retro = rendered(readFileSync(join(repository, 'modules/quality/skills/workflow-retro/SKILL.md'), 'utf8'));
+  for (const client of ['.claude', '.codex']) {
+    assert.equal(read(setup, client + '/skills/bug-fix-trace/SKILL.md'), trace);
+    assert.equal(read(setup, client + '/skills/workflow-retro/SKILL.md'), retro);
+  }
+  const verdicts = Object.fromEntries([...trace.matchAll(/^   - `([A-Z_]+)[^`]*`: (.*(?:\n     .*)*)/gm)]
+    .map(([, verdict, effect]) => [verdict, effect.replace(/\s+/g, ' ')]));
+  assert.deepEqual(Object.keys(verdicts), ['PRODUCT_BUG', 'PROJECT_KNOWLEDGE_GAP', 'AGENT_NONCOMPLIANCE', 'WORKFLOW_GAP', 'INSUFFICIENT_EVIDENCE']);
+  // An isolated bug is the default and stops at its trace: no memory, retrospective or rule.
+  assert.match(trace, /`PRODUCT_BUG` by default/);
+  assert.doesNotMatch(verdicts.PRODUCT_BUG, /memory-report|workflow-retro/);
+  // Only reusable project knowledge reaches memory; only a suspected gap suggests a retrospective.
+  for (const [verdict, effect] of Object.entries(verdicts)) {
+    assert.equal(/memory-report/.test(effect), verdict === 'PROJECT_KNOWLEDGE_GAP', verdict);
+    assert.equal(/suggest `workflow-retro`/.test(effect), verdict === 'WORKFLOW_GAP', verdict);
+  }
+  assert.match(verdicts.AGENT_NONCOMPLIANCE, /name the existing rule; never add or duplicate one/);
+  assert.match(verdicts.WORKFLOW_GAP, /with Quality, .*linking this trace and any recurrence\. Never run it or edit a rule\. Reuse a suggestion or candidate already linked/);
+  assert.match(verdicts.INSUFFICIENT_EVIDENCE, /nothing is promoted or suggested/);
+  // Recurrence compares tagged root causes in bounded reads, never the whole ledger.
+  assert.match(trace, /cited search for that\s+tag, reading at most 10 matching rows/);
+  assert.match(trace, /not a shared symptom/);
+  assert.match(trace, /Never read unrelated bug files whole/);
+  assert.match(retro, /names under `\$\{TASKS_DIR\}\/refinements\/`: update a candidate\s+for the same rule instead of opening another/);
+  assert.match(retro, /Never send project data to an external service or the public kit repository/);
+  assert.match(retro, /Do not write files, apply the proposal, run experiments/);
+  // The loop adds no hook and nothing to the always-loaded rules.
+  for (const moduleId of ['bugs', 'memory', 'quality']) assert.deepEqual(state(setup).modules.find(module => module.id === moduleId).hooks, []);
+  assert.doesNotMatch(read(setup, `${kit}/PROJECT_RULES.md`), /PRODUCT_BUG|WORKFLOW_GAP|workflow-retro|\[lifecycle\]/);
+  assert.ok(Buffer.byteLength(trace) <= 3200, 'bug-fix-trace grew to ' + Buffer.byteLength(trace));
+  assert.ok(Buffer.byteLength(retro) <= 3800, 'workflow-retro grew to ' + Buffer.byteLength(retro));
+  for (const client of ['.claude', '.codex']) assert.equal(existsSync(join(setup.user, client, 'skills/bug-fix-trace')), false);
+});
+
+test('bugs without memory or quality installs a healthy trace skill whose optional routes stay conditional', context => {
+  const setup = fixture(context);
+  install(setup, ['--modules', 'tasks,bugs']);
+  for (const client of ['.claude', '.codex']) {
+    assert.match(read(setup, client + '/skills/bug-fix-trace/SKILL.md'), /with Memory, pass this trace to `memory-report`[^]*with Quality, suggest `workflow-retro`/);
+    for (const absent of ['memory-report', 'workflow-retro']) assert.equal(existsSync(join(setup.project, client, 'skills', absent)), false, absent);
+  }
+  assert.match(command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')]), /0 failure\(s\), 0 warning\(s\)/);
+});
+
 test('minimal: selected capabilities only, project context preserved, dry run non-mutating and doctor healthy', context => {
   const setup = fixture(context);
   writeFileSync(join(setup.project, 'CLAUDE.md'), '# Local rules\n');
@@ -1148,4 +1196,31 @@ test('update migrates a 0.1 root-level installation into the task directory', { 
   const repeat = update({ ...setup, source: repository }, ['--dry-run']);
   update({ ...setup, source: repository }, ['--expect-plan', repeat.match(/^Plan: ([a-f0-9]{64})$/m)[1]]);
   assert.deepEqual(snapshot(setup.project), migrated);
+});
+
+// 0.9.3 is the last release before learning verdicts. Shallow clones lack it; the test is then skipped.
+const learningBaseline = 'd13b148';
+const learningBaselineAvailable = spawnSync('git', ['-C', repository, 'cat-file', '-e', `${learningBaseline}^{commit}`]).status === 0;
+test('update from 0.9.3 keeps untagged bug ledgers and their index while installing learning verdicts', { skip: !learningBaselineAvailable && '0.9.3 revision unavailable' }, context => {
+  const setup = fixture(context);
+  const previousKit = join(setup.root, 'previous kit');
+  mkdirSync(previousKit);
+  const archive = spawnSync('git', ['-C', repository, 'archive', '--format=tar', learningBaseline]);
+  assert.equal(spawnSync('tar', ['-x', '-C', previousKit], { input: archive.stdout }).status, 0);
+  command('bash', [join(previousKit, 'install.sh'), '--target', setup.project, '--user-root', setup.user, '--non-interactive',
+    '--config', setup.config, '--modules', 'tasks,memory,quality,bugs']);
+  const bugs = join(setup.project, tasksDirectory, 'bugs');
+  writeFileSync(join(bugs, 'README.md'), read(setup, tasksDirectory + '/bugs/README.md').replace('|---|---|---|', '|---|---|---|\n| Parser | [parser.md](parser.md) | malformed frames |'));
+  writeFileSync(join(bugs, 'parser.md'), '# Parser\n\n| Date | Fix | Introduced | Branch | Severity | Files | Root Cause | Correction | Test | Prevention |\n|---|---|---|---|---|---|---|---|---|---|\n| 2026-12-01 | abc1234 | unknown | main | normal | parse.mjs | Empty frame accepted | Reject it | parse.test.mjs | none |\n');
+  const before = snapshot(setup.project);
+  const output = update({ ...setup, source: repository }, ['--dry-run']);
+  assert.match(output, /DIFF project:\.claude\/skills\/bug-fix-trace\/SKILL\.md/);
+  assert.deepEqual(snapshot(setup.project), before);
+  update({ ...setup, source: repository }, ['--expect-plan', output.match(/^Plan: ([a-f0-9]{64})$/m)[1]]);
+  for (const path of ['bugs/README.md', 'bugs/parser.md']) {
+    assert.equal(snapshot(setup.project)[tasksDirectory + '/' + path], before[tasksDirectory + '/' + path], path);
+  }
+  assert.equal(read(setup, '.codex/skills/bug-fix-trace/SKILL.md'), rendered(readFileSync(join(repository, 'modules/bugs/skills/bug-fix-trace/SKILL.md'), 'utf8')));
+  assert.deepEqual(state(setup).modules.filter(module => ['bugs', 'quality'].includes(module.id)).map(module => module.version).sort(), ['1.3.0', '1.4.0']);
+  assert.match(command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')]), /0 failure\(s\), 0 warning\(s\)/);
 });

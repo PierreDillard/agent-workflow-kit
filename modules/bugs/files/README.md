@@ -7,5 +7,5 @@ its shape and the shape of every trace.
 | Theme | File | Scope |
 |---|---|---|
 
-New reports start with `bug-triage`. Confirmed fixes use `bug-fix-trace`; reusable lessons are
-considered by `memory-report` when Memory is installed without scanning unrelated themes.
+New reports start with `bug-triage`. Confirmed fixes use `bug-fix-trace`, which tags the cause class
+and records a learning verdict; only its verdict routes a trace to `memory-report` or `workflow-retro`.
