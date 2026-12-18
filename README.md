@@ -78,6 +78,9 @@ npx ants-kit add knowledge quality
   [workflow retrospective](modules/quality/skills/workflow-retro/SKILL.md) on a named task or incident.
   Compare the existing and proposed rules, then use `ants refine` to check the recorded evidence and
   promote the change after approval. See the [continual workflow guide](docs/continual-workflow.md).
+- **Learn from bugs.** With `bugs` installed, each confirmed fix ends with a learning verdict.
+  Most stay in the bug trace; reusable knowledge goes to memory and a suspected workflow gap
+  suggests a retrospective. See [learn from bug traces](docs/learn-from-bugs.md).
 
 ## You decide what gets shared and shipped
 
