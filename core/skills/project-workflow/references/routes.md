@@ -5,7 +5,7 @@
 | Question | Relevant project evidence.{{route:question.answer| Use | or |.}} |
 | Audit / review | {{route:audit.review|Use | or |. }}Keep an audit read-only. |
 | Planning | Route the branch first{{route:planning.explore|, then use | or |}}.{{when:implementation.design,implementation.gates| Read the design gates in [before writing](before-writing.md) before drafting.}}{{route:planning.task| Use | and |.}} |
-| Bug | After branch routing, {{route:bug.diagnose|use | and |; }}use the implementation route for authorized probes and fixes. |
+| Bug | After branch routing, {{route:bug.diagnose|use | and |; }}use the implementation route for authorized probes and fixes{{route:bug.probe|; repeated probes follow | and | bounded investigation}}. |
 | Documentation initialisation | After branch routing, check the installed inventory for Knowledge. With Knowledge, follow its initialisation rules and `doc-pattern`. |
 | Pull request | Resolve the source and target. Use [verification](verification.md) for applicable delivery and acceptance checks before opening the requested pull request. |
 | Release preparation | Resolve branch, included changes and release target. Read [verification](verification.md) at the delivery checks. Push the verified candidate when authorized. A later default-branch merge uses the Merge route. |

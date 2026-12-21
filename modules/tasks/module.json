@@ -33,6 +33,11 @@
       "slot": "task",
       "skill": "write-task",
       "trigger": "to create or restructure the task at the location set by Task placement"
+    },
+    {
+      "intent": "bug",
+      "slot": "probe",
+      "skill": "ants"
     }
   ],
   "files": [],

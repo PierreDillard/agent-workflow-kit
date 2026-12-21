@@ -60,7 +60,7 @@ slot leaves no text, so a project never reads about a skill it does not have.
 | `question` | `answer` |
 | `audit` | `review` |
 | `planning` | `explore`, `task` |
-| `bug` | `diagnose` |
+| `bug` | `diagnose`, `probe` |
 | `implementation` | `prepare`, `design`, `gates`, `contract`, `before-edit`, `after-checks` |
 | `closure` | `record` |
 | `handoff` | `relay` |
