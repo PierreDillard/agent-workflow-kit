@@ -456,6 +456,15 @@ for (const [profile, selection, modules] of [
   const rules = read(setup, kit + '/PROJECT_RULES.md');
   assert.match(rules, /Use `write-task` only to create or restructure a task/);
   const preparation = ['project-workflow', 'branch-router', 'ants'];
+  const ants = read(setup, '.codex/skills/ants/SKILL.md');
+  assert.match(ants, /\[bounded investigation\]\(references\/bounded-investigation\.md\)/);
+  const bounded = read(setup, '.codex/skills/ants/references/bounded-investigation.md');
+  for (const cause of ['technical blocker', 'user decision required', 'strategies exhausted']) {
+    assert.ok(bounded.includes('`' + cause + '`'), cause);
+  }
+  assert.match(bounded, /conversation length\s+never consumes it/);
+  assert.match(bounded, /grants no authorization and is not a checkpoint/);
+  assert.match(bounded, /not retried without new evidence/);
   if (modules.includes('quality')) {
     preparation.push('next-change', 'reuse');
     assert.doesNotMatch(read(setup, '.codex/skills/reuse/SKILL.md'), /^context: fork/m);
