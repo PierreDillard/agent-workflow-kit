@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { digest, readTree, safePath } from './paths.mjs';
 import { layoutFor } from './layout.mjs';
+import { routeSlots } from './catalog.mjs';
 
 const reservedTargets = ['.workflow', '.git', '.workflow-kit.env', '.workflow-kit.json', 'CLAUDE.md', 'AGENTS.md', '.claude/settings.json', '.codex/hooks.json'];
 
@@ -88,8 +89,9 @@ export function materializeModule(source, configuration, settings) {
   const checks = (manifest.checks ?? []).map(check => check.pattern ? { ...check, pattern: expandPath(check.pattern) } : { ...check, path: expandPath(check.path) });
   for (const check of checks) if (check.path && !entries.some(entry => entry.root === 'project' && entry.path === check.path)) throw new Error(`Check must reference an owned file: ${check.path}`);
   const fingerprint = digest(JSON.stringify(manifest) + entries.map(entry => `${entry.root}:${entry.path}:${entry.mode}:${digest(entry.content)}`).join('\n'));
+  const routes = (manifest.routes ?? []).map(route => ({ intent: route.intent, slot: route.slot, skill: route.skill, ...(route.trigger ? { trigger: route.trigger } : {}) }));
   return { entries, module: { id: manifest.id, version: manifest.version, requires: manifest.requires ?? {}, rules, hooks, checks,
-    components, settings: moduleSettings, fingerprint } };
+    components, routes, settings: moduleSettings, fingerprint } };
 }
 
 export function composeRules(modules, getContent, layout) {
@@ -115,6 +117,64 @@ export function composeComponents(modules) {
   return Buffer.from('component\tclass\tdependencies\tpurpose\n' + [...components].map(([name, classification]) => `${name}\t${classification}\t-\tModule-managed component`).join('\n') + '\n');
 }
 
+export const workflowSkillSource = 'core/skills/project-workflow';
+
+// Route markers in the project-workflow sources, resolved against installed modules only:
+//   {{route:INTENT.SLOT|PREFIX|CONJUNCTION|SUFFIX}}  inline list, empty when the slot has no route;
+//   {{routes:INTENT.SLOT}}                           alone on a line, one bullet per route;
+//   {{when:INTENT.SLOT[,INTENT.SLOT]|TEXT}}           TEXT only when one of the slots has a route.
+// Slots are filled in module resolution order, then manifest order.
+export function renderWorkflowSource(text, modules) {
+  const slotsOf = new Map();
+  for (const module of modules) for (const route of module.routes ?? []) {
+    const key = `${route.intent}.${route.slot}`;
+    if (!slotsOf.has(key)) slotsOf.set(key, []);
+    slotsOf.get(key).push(route);
+  }
+  const knownSlot = key => {
+    const [intent, slot] = key.split('.');
+    if (!routeSlots[intent]?.includes(slot)) throw new Error(`Unknown route slot in project-workflow: ${key}`);
+    return slotsOf.get(key) ?? [];
+  };
+  const item = route => `\`${route.skill}\`${route.trigger ? ` ${route.trigger}` : ''}`;
+  const list = (items, conjunction) => items.length < 2 ? items.join('') :
+    `${items.slice(0, -1).join(', ')}${conjunction}${items.at(-1)}`;
+  const lines = [];
+  for (const line of text.split('\n')) {
+    const block = /^\{\{routes:([a-z.-]+)\}\}$/.exec(line.trim());
+    if (block) {
+      for (const route of knownSlot(block[1])) lines.push(`- ${item(route)}${/[.!?]$/.test(route.trigger ?? '') ? '' : '.'}`);
+      continue;
+    }
+    const rendered = line
+      .replace(/\{\{route:([a-z.-]+)\|([^|{}]*)\|([^|{}]*)\|([^|{}]*)\}\}/g, (_, key, prefix, conjunction, suffix) => {
+        const routes = knownSlot(key);
+        return routes.length ? `${prefix}${list(routes.map(item), conjunction)}${suffix}` : '';
+      })
+      .replace(/\{\{when:([a-z.,-]+)\|([^{}]*)\}\}/g, (_, keys, conditional) =>
+        keys.split(',').some(key => knownSlot(key).length) ? conditional : '');
+    // A line made only of markers that all rendered empty disappears.
+    if (rendered.trim() === '' && line.trim() !== '') continue;
+    lines.push(rendered === line ? line : /^ */.exec(line)[0] + rendered.trim());
+  }
+  const result = lines.join('\n').replace(/\n{3,}/g, '\n\n');
+  return text.endsWith('\n') ? `${result.replace(/\n+$/, '')}\n` : result;
+}
+
+// project-workflow is generated for each project: it names only the skills of installed modules.
+export function composeWorkflowSkill(kitRoot, modules, configuration) {
+  const variables = templateVariables(configuration);
+  const entries = [];
+  for (const file of readTree(kitRoot, workflowSkillSource)) {
+    const relativePath = file.path.slice(workflowSkillSource.length + 1);
+    const path = `.claude/skills/project-workflow/${relativePath}`;
+    const source = path.endsWith('.md') ? Buffer.from(renderWorkflowSource(new TextDecoder('utf-8', { fatal: true }).decode(file.content), modules)) : file.content;
+    const content = render(source, variables, path);
+    for (const client of ['.claude', '.codex']) entries.push({ root: 'project', path: path.replace('.claude/', `${client}/`), content, mode: file.mode, owner: 'core', editable: false });
+  }
+  return entries;
+}
+
 // Shared by first installation and update; project configuration stays outside this package.
 export function materializeCore(kitRoot, configuration) {
   const layout = layoutFor(configuration.tasksDirectory);
@@ -129,6 +189,7 @@ export function materializeCore(kitRoot, configuration) {
     ['templates/project/.codex/hooks.json', '.codex/hooks.json', true],
   ];
   for (const [source, target, rendered] of sources) for (const file of readTree(kitRoot, source)) {
+    if (file.path.startsWith(`${workflowSkillSource}/`)) continue;
     const path = file.path === source ? target : `${target}/${file.path.slice(source.length + 1)}`;
     const content = rendered ? render(file.content, variables, path) : file.content;
     entries.push({ root: 'project', path, content, mode: file.mode, owner: 'core', editable: false });

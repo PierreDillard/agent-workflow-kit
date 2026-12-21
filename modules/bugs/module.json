@@ -14,6 +14,20 @@
       "source": "skills/bug-fix-trace"
     }
   ],
+  "routes": [
+    {
+      "intent": "bug",
+      "slot": "diagnose",
+      "skill": "bug-triage",
+      "trigger": "before diagnosis"
+    },
+    {
+      "intent": "bug",
+      "slot": "diagnose",
+      "skill": "bug-fix-trace",
+      "trigger": "for runtime confirmation, corrective work and thematic evidence"
+    }
+  ],
   "files": [
     {
       "source": "files/README.md",

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { safePath, digest } from './paths.mjs';
 import { loadCatalog, verifyCheck, resolveModules } from './catalog.mjs';
-import { materializeModule, materializeCore, composeRules, composeComponents } from './compose.mjs';
+import { materializeModule, materializeCore, composeRules, composeComponents, composeWorkflowSkill } from './compose.mjs';
 import { loadState, checkState, isExecutable } from './doctor.mjs';
 import { applyPlan } from './transaction.mjs';
 import { captureSource, checkSourceLineage } from './update-source.mjs';
@@ -82,6 +82,7 @@ export function updateKit(options) {
     entries.push(...candidate.entries);
     modules.push(candidate.module);
   }
+  entries.push(...composeWorkflowSkill(options.kitRoot, modules, configuration));
   const previousFiles = new Map(previous.files.map(file => [keyOf(file), file]));
   // Configuration and branch policy keep their bytes; a migration only moves them.
   const preservedPaths = migrating ? [] : [layout.environment, layout.branchPolicy, 'AGENTS.md', 'CLAUDE.md'];

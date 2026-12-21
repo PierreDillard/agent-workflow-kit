@@ -7,12 +7,19 @@ import { spawnSync } from 'node:child_process';
 import { installOrAdd } from '../templates/project/.workflow/runtime/manage.mjs';
 import { updateKit } from '../templates/project/.workflow/runtime/update.mjs';
 import { loadCatalog, officialModules, resolveModules } from '../templates/project/.workflow/runtime/catalog.mjs';
+import { renderWorkflowSource } from '../templates/project/.workflow/runtime/compose.mjs';
 
 const repository = resolve(new URL('..', import.meta.url).pathname);
 // Fixtures use a nested TASKS_DIR with spaces; the kit lives inside it.
 const kit = 'planning notes/tasks/.workflow';
 const tasksDirectory = 'planning notes/tasks';
 const rendered = text => text.replaceAll('{{KIT_DIR}}', kit).replaceAll('{{TASKS_DIR}}', tasksDirectory);
+// The project-workflow file the kit generates for the given modules, from a kit checkout.
+function generatedWorkflow(moduleIds, file = 'SKILL.md', kitRoot = repository) {
+  const { catalog } = loadCatalog([join(kitRoot, 'modules')], []);
+  const modules = resolveModules(catalog, moduleIds).map(manifest => ({ id: manifest.id, routes: manifest.routes ?? [] }));
+  return rendered(renderWorkflowSource(readFileSync(join(kitRoot, 'core/skills/project-workflow', file), 'utf8'), modules));
+}
 
 function command(executable, args, expectedSuccess = true, environment = {}) {
   const result = spawnSync(executable, args, { cwd: repository, encoding: 'utf8', env: { ...process.env, ...environment } });
@@ -425,7 +432,10 @@ for (const [profile, selection, modules] of [
   install(setup, selection);
   const inventory = state(setup);
   assert.deepEqual(new Set(inventory.modules.map(module => module.id)), new Set(modules));
-  const source = rendered(readFileSync(join(repository, 'core/skills/project-workflow/SKILL.md'), 'utf8'));
+  const source = generatedWorkflow(modules);
+  const withQuality = modules.includes('quality');
+  const moduleSkills = new Map(officialModules.flatMap(moduleId =>
+    JSON.parse(readFileSync(join(repository, 'modules', moduleId, 'module.json'))).skills.map(skill => [skill.name, moduleId])));
   for (const client of ['.claude', '.codex']) {
     const skillPath = join(client, 'skills/project-workflow/SKILL.md');
     assert.equal(read(setup, skillPath), source);
@@ -434,14 +444,29 @@ for (const [profile, selection, modules] of [
     assert.match(routes, /Without Knowledge, explicitly report\s+"Knowledge is not installed"/);
     assert.match(routes, /Do not\s+create a task, memory entry, alternate index\/annex/);
     assert.match(routes, /\| Pull request \|[^\n]*verification\.md[^\n]*before opening/);
-    assert.match(routes, /\| Merge \|[^\n]*verification\.md[^\n]*before merging[^\n]*With Quality/);
+    assert.match(routes, /\| Merge \|[^\n]*verification\.md[^\n]*before merging/);
+    assert.equal(/\| Merge \|[^\n]*`review-gate` approval[^\n]*`merge-integrity` immediately/.test(routes), withQuality);
     for (const link of routes.matchAll(/\]\(([^)]+\.md)\)/g)) {
       assert.ok(existsSync(resolve(setup.project, client, 'skills/project-workflow/references', link[1])));
     }
+    // Generated for this inventory: a module skill is named exactly when its module is installed.
+    for (const file of ['SKILL.md', 'references/routes.md', 'references/before-writing.md', 'references/verification.md']) {
+      const text = read(setup, `${client}/skills/project-workflow/${file}`);
+      assert.equal(text, generatedWorkflow(modules, file));
+      assert.doesNotMatch(text, /\{\{|With (Quality|Tasks|Bugs|Continuity|Learning|Exploration)|when Quality is installed/, file);
+      for (const [, name] of text.matchAll(/`([a-z][a-z0-9-]*)`/g)) {
+        if (moduleSkills.has(name)) assert.ok(modules.includes(moduleSkills.get(name)), `${client}/${file} names ${name}`);
+      }
+    }
     assert.match(source, /isolated edit[^]*without rewriting the plan/);
-    assert.match(source, /Always apply `next-change` then `reuse`[^]*pause affected edits[^]*contract delta/);
-    assert.match(source, /apply `done-check` after technical checks pass/);
-    assert.match(source, /Before the first code edit[^\n]*`validate-task`[^]*?external contract within a single layer/);
+    assert.match(source, /Use `ants` for meaningful work[^\n]*Task placement and `write-task` only to create or restructure a task/);
+    assert.match(source, /pause affected edits[^]*contract delta/);
+    assert.equal(/Always apply `next-change` then `reuse`\./.test(source), withQuality);
+    assert.equal(/Read and apply `done-check` after technical checks pass/.test(source), withQuality);
+    assert.equal(/Before the first code edit\.\*\* Use `validate-task`[^]*?external contract within a single layer/.test(source), withQuality);
+    assert.equal(/\[design gates\]\(references\/before-writing\.md\)/.test(source), withQuality);
+    assert.equal(/`bug-triage` before diagnosis and `bug-fix-trace`/.test(routes), modules.includes('bugs'));
+    assert.equal(/`project-handoff` before ending unfinished work/.test(read(setup, client + '/skills/project-workflow/references/verification.md')), modules.includes('continuity'));
     assert.match(source, /If the task specifies all applicable checks, run them directly\.\s+When checks need selecting or reconciling, use \[verification\]\(references\/verification\.md\)/);
     for (const reference of source.matchAll(/\]\(([^)]+\.md)\)/g)) {
       assert.equal(existsSync(resolve(setup.project, client, 'skills/project-workflow', reference[1])), true, reference[1]);
@@ -596,8 +621,10 @@ test('external module: added after install, settings, dependencies, mirrors, edi
   add(setup, argumentsList);
   assert.match(read(setup, 'planning notes/tasks/notes/README.md'), /Notes personnelles/);
   assert.equal(read(setup, '.claude/skills/project-notes/SKILL.md'), read(setup, '.codex/skills/project-notes/SKILL.md'));
+  assert.match(read(setup, '.claude/skills/project-workflow/references/verification.md'), /^- `project-notes` only for a note the user requested\.$/m);
   for (const [path, value] of Object.entries(before)) {
-    if (![`${kit}/PROJECT_RULES.md`, `${kit}/components.tsv`, `${kit}/kit.json`].includes(path)) assert.equal(snapshot(setup.project)[path], value, path);
+    if (![`${kit}/PROJECT_RULES.md`, `${kit}/components.tsv`, `${kit}/kit.json`, '.claude/skills/project-workflow/references/verification.md',
+      '.codex/skills/project-workflow/references/verification.md'].includes(path)) assert.equal(snapshot(setup.project)[path], value, path);
   }
   writeFileSync(join(setup.project, 'planning notes/tasks/notes/README.md'), '# User notes\nKeep these.\n');
   const installed = snapshot(setup.project);
@@ -709,6 +736,10 @@ for (const [label, overrides, expected] of [
   ['source escape', { files: [{ source: '../payload.md', target: '{{TASKS_DIR}}/safe.md' }] }, /Unsafe path/],
   ['failing pattern check', { checks: [{ pattern: '{{TASKS_DIR}}/notes/*.md', type: 'file' }] }, /Invalid check/],
   ['check with path and pattern', { checks: [{ path: '{{TASKS_DIR}}/a.md', pattern: '{{TASKS_DIR}}/*.md', type: 'file', level: 'warn' }] }, /Invalid check/],
+  ['unknown route slot', { routes: [{ intent: 'implementation', slot: 'anywhere', skill: 'invalid-module' }] }, /Invalid route slot: implementation\.anywhere/],
+  ['route to a foreign skill', { routes: [{ intent: 'audit', slot: 'review', skill: 'review-gate' }] }, /does not own: review-gate/],
+  ['route trigger with a marker', { routes: [{ intent: 'audit', slot: 'review', skill: 'invalid-module', trigger: 'for {{TASKS_DIR}}' }] }, /Invalid route trigger/],
+  ['duplicate route', { routes: [{ intent: 'audit', slot: 'review', skill: 'invalid-module' }, { intent: 'audit', slot: 'review', skill: 'invalid-module' }] }, /Duplicate route/],
 ]) test(`reject ${label} before mutation`, context => {
   const setup = fixture(context); install(setup);
   const source = makeModule(setup, 'invalid-module', overrides);
@@ -761,7 +792,7 @@ test('mid-add failure restores files, inventory, shared rules, directories and u
   const setup = fixture(context, 'INSTALL_GLOBAL_SKILLS=true\n'); install(setup);
   const before = snapshot(setup.project); const userBefore = snapshot(setup.user);
   for (const failurePoint of [1, 12, 'inventory']) {
-  assert.throws(() => installOrAdd({ command: 'add', target: setup.project, catalogs: [join(repository, 'modules')],
+  assert.throws(() => installOrAdd({ command: 'add', target: setup.project, kitRoot: repository, catalogs: [join(repository, 'modules')],
     sources: [], modules: ['quality'], settings: {}, afterWrite: count => { if (count === failurePoint || (failurePoint === 'inventory' && state(setup).modules.some(module => module.id === 'quality'))) throw new Error('Injected failure'); } }), /Injected failure/);
   assert.deepEqual(snapshot(setup.project), before); assert.deepEqual(snapshot(setup.user), userBefore);
   }
@@ -935,7 +966,7 @@ for (const [profile, extra, configuration] of [
   for (const path of [`${kit}/kit.env`, `${kit}/branch-policy.md`, `${kit}/local/policy.md`, initial.configuration.tasksDirectory + '/PROJECT_MEMORY.md', ...localArtifacts]) {
     assert.equal(snapshot(setup.project)[path], before[path], path);
   }
-  assert.equal(read(setup, '.claude/skills/project-workflow/SKILL.md'), rendered(readFileSync(join(repository, 'core/skills/project-workflow/SKILL.md'), 'utf8')));
+  assert.equal(read(setup, '.claude/skills/project-workflow/SKILL.md'), generatedWorkflow(initial.modules.map(module => module.id)));
   assert.equal(read(setup, '.codex/skills/project-workflow/SKILL.md'), read(setup, '.claude/skills/project-workflow/SKILL.md'));
   assert.match(read(setup, `${kit}/PROJECT_RULES.md`), /Updated fixture task rule/);
   if (initial.configuration.installGlobalSkills) {
@@ -1223,4 +1254,56 @@ test('update from 0.9.3 keeps untagged bug ledgers and their index while install
   assert.equal(read(setup, '.codex/skills/bug-fix-trace/SKILL.md'), rendered(readFileSync(join(repository, 'modules/bugs/skills/bug-fix-trace/SKILL.md'), 'utf8')));
   assert.deepEqual(state(setup).modules.filter(module => ['bugs', 'quality'].includes(module.id)).map(module => module.version).sort(), ['1.3.0', '1.4.0']);
   assert.match(command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')]), /0 failure\(s\), 0 warning\(s\)/);
+});
+
+test('project-workflow is regenerated by add: new skills appear in slot order, mirrors stay identical', context => {
+  const setup = fixture(context); install(setup, ['--profile', 'minimal']);
+  const workflow = file => read(setup, `.claude/skills/project-workflow/${file}`);
+  assert.doesNotMatch(workflow('SKILL.md'), /next-change|done-check|design gates/);
+  assert.doesNotMatch(workflow('references/routes.md'), /review-gate|bug-triage|teach/);
+  add(setup, ['--modules', 'quality,learning']);
+  const installed = state(setup).modules.map(module => module.id);
+  for (const file of ['SKILL.md', 'references/routes.md', 'references/before-writing.md', 'references/verification.md']) {
+    assert.equal(workflow(file), generatedWorkflow(installed, file), file);
+    assert.equal(read(setup, `.codex/skills/project-workflow/${file}`), workflow(file), file);
+  }
+  assert.match(workflow('SKILL.md'), /Use `validate-task` for behavior changes[^]*Always apply `next-change` then `reuse`\./);
+  assert.match(workflow('references/routes.md'), /\| Question \| Relevant project evidence\. Use `teach` for requested learning or `explain-simply` for an accessible explanation\. \|/);
+  // Bullets keep manifest order inside a slot: design gates first, then implementation gates.
+  const gates = [...workflow('references/before-writing.md').matchAll(/^- `([a-z-]+)`/gm)].map(match => match[1]);
+  const quality = JSON.parse(readFileSync(join(repository, 'modules/quality/module.json')));
+  assert.deepEqual(gates, ['design', 'gates'].flatMap(slot => quality.routes.filter(route => route.slot === slot).map(route => route.skill)));
+  assert.ok(state(setup).modules.find(module => module.id === 'quality').routes.length > 0);
+  assert.match(command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')]), /0 failure/);
+});
+
+test('external module routes its own skill into project-workflow; doctor rejects a route to a missing skill', context => {
+  const setup = fixture(context); install(setup, ['--profile', 'minimal']);
+  const source = makeModule(setup, 'stack-notes', { routes: [{ intent: 'audit', slot: 'review', skill: 'stack-notes', trigger: 'for stack questions' }] });
+  add(setup, ['--module', source]);
+  for (const client of ['.claude', '.codex']) {
+    assert.match(read(setup, `${client}/skills/project-workflow/references/routes.md`), /\| Audit \/ review \| Use `stack-notes` for stack questions\. Keep an audit read-only\. \|/);
+  }
+  const doctor = healthy => command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')], healthy);
+  assert.match(doctor(true), /0 failure/);
+  const inventory = state(setup);
+  inventory.modules.find(module => module.id === 'stack-notes').routes.push({ intent: 'audit', slot: 'review', skill: 'review-gate' });
+  writeFileSync(join(setup.project, kit, 'kit.json'), JSON.stringify(inventory, null, 2) + '\n');
+  assert.match(doctor(false), /Routed skill not installed: \.claude\/skills\/review-gate \(stack-notes\)/);
+});
+
+test('add completes routes missing from an inventory written before generated routing', context => {
+  const setup = fixture(context); install(setup, ['--profile', 'minimal']);
+  const inventory = state(setup);
+  for (const module of inventory.modules) delete module.routes;
+  writeFileSync(join(setup.project, kit, 'kit.json'), JSON.stringify(inventory, null, 2) + '\n');
+  add(setup, ['--modules', 'bugs']);
+  assert.match(read(setup, '.claude/skills/project-workflow/SKILL.md'), /Use `ants` for meaningful work/);
+  assert.match(read(setup, '.claude/skills/project-workflow/references/routes.md'), /`bug-triage` before diagnosis/);
+  assert.ok(state(setup).modules.find(module => module.id === 'tasks').routes.length > 0);
+});
+
+test('a project-workflow source naming an unknown slot is refused', () => {
+  assert.throws(() => renderWorkflowSource('{{routes:implementation.anywhere}}\n', []), /Unknown route slot in project-workflow: implementation\.anywhere/);
+  assert.equal(renderWorkflowSource('Keep.\n{{when:audit.review|Only with a reviewer.}}\nEnd.  \n', []), 'Keep.\nEnd.  \n');
 });

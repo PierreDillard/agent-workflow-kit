@@ -11,6 +11,7 @@
   "requires": { "memory": "^1.2.0" },
   "config": { "title": "Project notes" },
   "skills": [{ "name": "project-notes", "source": "skills/project-notes" }],
+  "routes": [{ "intent": "closure", "slot": "record", "skill": "project-notes", "trigger": "only for a note the user requested" }],
   "files": [{ "source": "templates/notes.md", "target": "{{TASKS_DIR}}/notes/README.md", "editable": true }],
   "rules": [{ "id": "notes", "source": "rules/notes.md", "point": "task-validation", "when": ["tasks"] }],
   "checks": [{ "path": "{{TASKS_DIR}}/notes/README.md", "type": "index", "level": "warn" }]
@@ -26,6 +27,7 @@ writing any destination. One component/file has one owner; destination collision
 | Field | Contract |
 |---|---|
 | `skills` | `name`, `source` directory with matching SKILL.md frontmatter; optional boolean `global` |
+| `routes` | `intent` and `slot` from the fixed list below, `skill` owned by this module, optional one-line `trigger` |
 | `files` | `source` file/directory, `target`, optional boolean `editable` (default false) |
 | `rules` | Unique `id`, Markdown `source`, `point`, optional `when` array of module IDs |
 | `hooks` | Unique `id`, module-owned managed `path`, `runner` (`bash` or `node`), `args`, `point`, optional `when` |
@@ -44,6 +46,29 @@ Skills are always installed in project-local Claude and Codex directories, with 
 identical user exports are retained; divergent exports refuse installation. Assets without template
 markers preserve their bytes. Text templates support `{{TASKS_DIR}}`, `{{KIT_DIR}}` (the kit's
 directory, `{{TASKS_DIR}}/.workflow`), `{{REPORT_TIMEZONE}}` and `{{module-id.setting}}`. JSON values are expanded after parsing, so quotes in settings remain valid.
+
+## Routes in project-workflow
+
+`project-workflow` stays a skill in `.claude/skills/` and its `.codex/` mirror, but it is generated:
+`ants init`, `add` and `update` render `core/skills/project-workflow/` with the routes of the installed
+modules only. A route places one of the module's own skills at a named slot. Within a slot, routes
+follow module resolution order (dependencies first, then sorted IDs), then manifest order. An empty
+slot leaves no text, so a project never reads about a skill it does not have.
+
+| Intent | Slots |
+|---|---|
+| `question` | `answer` |
+| `audit` | `review` |
+| `planning` | `explore`, `task` |
+| `bug` | `diagnose` |
+| `implementation` | `prepare`, `design`, `gates`, `contract`, `before-edit`, `after-checks` |
+| `closure` | `record` |
+| `handoff` | `relay` |
+| `merge` | `before-merge`, `after-merge` |
+
+A route renders as `` `skill` trigger``: write the trigger as the end of that sentence, without
+`|`, braces or line breaks. The generated files are managed: edit the module, then run `ants update`.
+The doctor fails when a recorded route names a skill that is not installed.
 
 ## Integration points
 

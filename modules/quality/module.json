@@ -97,6 +97,125 @@
       "source": "skills/workflow-retro"
     }
   ],
+  "routes": [
+    {
+      "intent": "audit",
+      "slot": "review",
+      "skill": "consistency-check",
+      "trigger": "for pattern audits"
+    },
+    {
+      "intent": "audit",
+      "slot": "review",
+      "skill": "novice-lens",
+      "trigger": "for readability"
+    },
+    {
+      "intent": "audit",
+      "slot": "review",
+      "skill": "review-gate",
+      "trigger": "for an explicitly requested independent review"
+    },
+    {
+      "intent": "implementation",
+      "slot": "design",
+      "skill": "soak-readiness",
+      "trigger": "when growth depends on duration, item count, reconnects or lifecycle events, before `write-task`, `validate-task` or edits; carry its contract and overflow proof into the task"
+    },
+    {
+      "intent": "implementation",
+      "slot": "design",
+      "skill": "perf-gate",
+      "trigger": "before a code change that could increase execution frequency, work per item, subscriptions or retained data, or whose effect is uncertain, through its preservation route; a stated performance claim uses its optimization route and fixed measurement protocol"
+    },
+    {
+      "intent": "implementation",
+      "slot": "gates",
+      "skill": "architect",
+      "trigger": "before new or moved files or refactoring; follow its design input before finalizing a task if it changes scope"
+    },
+    {
+      "intent": "implementation",
+      "slot": "gates",
+      "skill": "consistency-check",
+      "trigger": "when introducing constructs across owning layers; follow its design input before finalizing a task if it changes scope"
+    },
+    {
+      "intent": "implementation",
+      "slot": "gates",
+      "skill": "explicit-naming",
+      "trigger": "for JS/TS code"
+    },
+    {
+      "intent": "implementation",
+      "slot": "gates",
+      "skill": "resource-ownership",
+      "trigger": "when lifecycle ownership is ambiguous"
+    },
+    {
+      "intent": "implementation",
+      "slot": "gates",
+      "skill": "failure-containment",
+      "trigger": "for failure propagation"
+    },
+    {
+      "intent": "implementation",
+      "slot": "gates",
+      "skill": "type-honesty",
+      "trigger": "when API or type guarantees are uncertain"
+    },
+    {
+      "intent": "implementation",
+      "slot": "gates",
+      "skill": "replace-not-add",
+      "trigger": "when replacing a utility"
+    },
+    {
+      "intent": "implementation",
+      "slot": "gates",
+      "skill": "tdd",
+      "trigger": "for requested test-first development"
+    },
+    {
+      "intent": "implementation",
+      "slot": "gates",
+      "skill": "code-simplification",
+      "trigger": "for clarity refactors"
+    },
+    {
+      "intent": "implementation",
+      "slot": "contract",
+      "skill": "validate-task",
+      "trigger": "for behavior changes, ambiguity, multiple layers or an external contract within a single layer"
+    },
+    {
+      "intent": "implementation",
+      "slot": "before-edit",
+      "skill": "next-change"
+    },
+    {
+      "intent": "implementation",
+      "slot": "before-edit",
+      "skill": "reuse"
+    },
+    {
+      "intent": "implementation",
+      "slot": "after-checks",
+      "skill": "done-check"
+    },
+    {
+      "intent": "merge",
+      "slot": "before-merge",
+      "skill": "review-gate",
+      "trigger": "approval before merging into DEFAULT_BRANCH or for a requested independent review; a source change invalidates approval"
+    },
+    {
+      "intent": "merge",
+      "slot": "after-merge",
+      "skill": "merge-integrity",
+      "trigger": "immediately after an explicitly authorized merge"
+    }
+  ],
   "files": [
     {
       "source": "files/regression-guard.md",
