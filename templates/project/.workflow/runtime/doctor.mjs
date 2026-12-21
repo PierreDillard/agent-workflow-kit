@@ -30,6 +30,12 @@ export function checkState(state, roots) {
     const content = readFileSync(path);
     if (!file.editable && (digest(content) !== file.sha256 || isExecutable(lstatSync(path).mode) !== isExecutable(file.mode))) throw new Error(`Managed file changed: ${file.root}:${file.path}`);
   }
+  // The generated project-workflow skill may only send the agent to installed skills.
+  for (const module of state.modules) for (const route of module.routes ?? []) {
+    for (const client of ['.claude', '.codex']) if (!state.files.some(file => file.root === 'project' && file.path === `${client}/skills/${route.skill}/SKILL.md`)) {
+      throw new Error(`Routed skill not installed: ${client}/skills/${route.skill} (${module.id})`);
+    }
+  }
   const warnings = [];
   for (const module of state.modules) for (const check of module.checks) {
     for (const path of check.pattern ? expandPattern(roots.project, check.pattern) : [check.path]) {

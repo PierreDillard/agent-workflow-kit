@@ -7,12 +7,23 @@ const moduleIdPattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const versionPattern = /^\d+\.\d+\.\d+$/;
 const dependencyPattern = /^(?:\*|\^?\d+\.\d+\.\d+)$/;
 const points = ['session-start', 'task-validation', 'before-handoff'];
+// Named places of the generated project-workflow skill where a module can route one of its skills.
+export const routeSlots = {
+  question: ['answer'],
+  audit: ['review'],
+  planning: ['explore', 'task'],
+  bug: ['diagnose', 'probe'],
+  implementation: ['prepare', 'design', 'gates', 'contract', 'before-edit', 'after-checks'],
+  closure: ['record'],
+  handoff: ['relay'],
+  merge: ['before-merge', 'after-merge'],
+};
 
 export function validateManifest(manifest) {
-  assertKeys(manifest, ['schemaVersion', 'id', 'version', 'description', 'requires', 'skills', 'files', 'rules', 'hooks', 'checks', 'config'], 'manifest');
+  assertKeys(manifest, ['schemaVersion', 'id', 'version', 'description', 'requires', 'skills', 'files', 'rules', 'hooks', 'checks', 'config', 'routes'], 'manifest');
   if (manifest.schemaVersion !== 1 || typeof manifest.id !== 'string' || manifest.id === 'core' || !moduleIdPattern.test(manifest.id) || (typeof manifest.version !== 'string' || !versionPattern.test(manifest.version)) ||
       typeof manifest.description !== 'string' || !manifest.description.trim()) throw new Error('Invalid module identity or schemaVersion');
-  for (const field of ['skills', 'files', 'rules', 'hooks', 'checks']) {
+  for (const field of ['skills', 'files', 'rules', 'hooks', 'checks', 'routes']) {
     if (manifest[field] !== undefined && !Array.isArray(manifest[field])) throw new Error(`Invalid ${field}`);
   }
   assertKeys(manifest.requires ?? {}, Object.keys(manifest.requires ?? {}), 'requires');
@@ -27,6 +38,18 @@ export function validateManifest(manifest) {
     assertKeys(skill, ['name', 'source', 'global'], 'skill');
     if (typeof skill.name !== 'string' || !moduleIdPattern.test(skill.name) || typeof skill.source !== 'string' ||
         (skill.global !== undefined && typeof skill.global !== 'boolean')) throw new Error('Invalid skill');
+  }
+  const skillNames = new Set((manifest.skills ?? []).map(skill => skill.name));
+  const routed = new Set();
+  for (const route of manifest.routes ?? []) {
+    assertKeys(route, ['intent', 'slot', 'skill', 'trigger'], 'route');
+    if (!routeSlots[route.intent]?.includes(route.slot)) throw new Error(`Invalid route slot: ${route.intent}.${route.slot}`);
+    if (!skillNames.has(route.skill)) throw new Error(`Route names a skill the module does not own: ${route.skill}`);
+    // Markers delimit route text in project-workflow sources; a trigger stays a plain sentence fragment.
+    if (route.trigger !== undefined && (typeof route.trigger !== 'string' || !route.trigger.trim() || /[|{}\n]/.test(route.trigger))) throw new Error(`Invalid route trigger: ${route.skill}`);
+    const key = `${route.intent}.${route.slot}.${route.skill}`;
+    if (routed.has(key)) throw new Error(`Duplicate route: ${key}`);
+    routed.add(key);
   }
   for (const file of manifest.files ?? []) {
     assertKeys(file, ['source', 'target', 'editable'], 'file');

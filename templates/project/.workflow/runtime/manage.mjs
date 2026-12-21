@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { digest, safePath } from './paths.mjs';
 import { loadCatalog, verifyCheck, resolveModules, officialModules } from './catalog.mjs';
-import { materializeModule, materializeCore, composeRules, composeComponents } from './compose.mjs';
+import { materializeModule, materializeCore, composeRules, composeComponents, composeWorkflowSkill } from './compose.mjs';
 import { loadState, checkState, checkPrecommit } from './doctor.mjs';
 import { applyPlan } from './transaction.mjs';
 import { layoutFor, locateInstallation, pointerBlock, validateTasksDirectory } from './layout.mjs';
@@ -57,7 +57,9 @@ export function installOrAdd(options) {
         const candidate = materializeModule(source, configuration, { ...savedSettings, ...options.settings });
         if (candidate.module.fingerprint !== installed.fingerprint) throw new Error(`Module already installed with different content or configuration: ${manifest.id}; use module.sh update with an explicit source plan`);
       }
-      modules.push(installed);
+      // An inventory written before routes existed takes them from the same module version in the catalog.
+      const available = catalog.get(manifest.id)?.manifest;
+      modules.push(installed.routes ? installed : { ...installed, routes: available?.version === installed.version ? available.routes ?? [] : [] });
     } else {
       const materialized = materializeModule(catalog.get(manifest.id), configuration, options.settings);
       modules.push(materialized.module);
@@ -74,6 +76,10 @@ export function installOrAdd(options) {
       `Feature branches derive from and merge directly into \`${configuration.defaultBranch}\`; prefix new work with \`${configuration.featureBranchPrefix}\`.\n`);
     entries.push({ root: 'project', path: layout.branchPolicy, content: policy, mode: 0o644, owner: 'core', editable: false });
     for (const filename of ['CLAUDE.md', 'AGENTS.md']) entries.push({ root: 'project', path: filename, ...rootRules(projectRoot, filename, configuration.projectName, pointerBlock(layout)), mode: 0o644, owner: 'core', editable: true });
+  }
+  for (const entry of composeWorkflowSkill(options.kitRoot, modules, configuration)) {
+    const prior = previous?.files.find(file => file.root === 'project' && file.path === entry.path);
+    entries.push(prior ? { ...entry, mode: prior.mode, expected: prior.sha256 } : entry);
   }
   const getContent = path => entries.find(entry => entry.root === 'project' && entry.path === path)?.content ?? readFileSync(safePath(projectRoot, path));
   for (const [path, content] of [

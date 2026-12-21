@@ -10,18 +10,17 @@
 
 ## Validate and record
 
-Apply the installed task-validation contributions after technical verification. With Quality,
-then read and apply `done-check` before closing. Record checks actually run and their limits
+Apply the installed task-validation contributions after technical verification.
+{{route:implementation.after-checks|Then read and apply | and | before closing.}} Record checks actually run and their limits
 in the existing task. A doctor pass proves installation integrity. Native routing needs
 separate evidence. Never claim review or commit from implementation alone.
 
 Before writing under `{{TASKS_DIR}}`, follow the mandatory [doc-pattern](../../doc-pattern/SKILL.md).
-When Memory is installed, use `memory-report` only for verified reusable knowledge and reuse
-the bug skill's evidence transfer. Honor Reporting's contributions and use `weekly-report`
-for its reporting action.
+{{when:closure.record|Record durable results with:}}
+{{routes:closure.record}}
 
 ## Handoff
 
-Apply installed before-handoff contributions before replacing a handoff. With Continuity,
-use `context-relay` at its trigger and `project-handoff` before ending unfinished work.
+Apply installed before-handoff contributions before replacing a handoff.
+{{route:handoff.relay|Use | and |.}}
 Never start an unrelated effort automatically.

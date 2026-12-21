@@ -17,6 +17,20 @@
       "source": "skills/wayfinder"
     }
   ],
+  "routes": [
+    {
+      "intent": "planning",
+      "slot": "explore",
+      "skill": "grill-me",
+      "trigger": "for decision exploration"
+    },
+    {
+      "intent": "planning",
+      "slot": "explore",
+      "skill": "wayfinder",
+      "trigger": "for multi-session work"
+    }
+  ],
   "files": [],
   "rules": [
     {

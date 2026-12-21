@@ -17,6 +17,20 @@
       "source": "skills/context-relay"
     }
   ],
+  "routes": [
+    {
+      "intent": "handoff",
+      "slot": "relay",
+      "skill": "context-relay",
+      "trigger": "at its trigger"
+    },
+    {
+      "intent": "handoff",
+      "slot": "relay",
+      "skill": "project-handoff",
+      "trigger": "before ending unfinished work"
+    }
+  ],
   "files": [],
   "rules": [
     {

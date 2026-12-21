@@ -15,6 +15,31 @@
       "source": "skills/write-task"
     }
   ],
+  "routes": [
+    {
+      "intent": "implementation",
+      "slot": "prepare",
+      "skill": "ants",
+      "trigger": "for meaningful work at the location set by Task placement"
+    },
+    {
+      "intent": "implementation",
+      "slot": "prepare",
+      "skill": "write-task",
+      "trigger": "only to create or restructure a task"
+    },
+    {
+      "intent": "planning",
+      "slot": "task",
+      "skill": "write-task",
+      "trigger": "to create or restructure the task at the location set by Task placement"
+    },
+    {
+      "intent": "bug",
+      "slot": "probe",
+      "skill": "ants"
+    }
+  ],
   "files": [],
   "rules": [
     {

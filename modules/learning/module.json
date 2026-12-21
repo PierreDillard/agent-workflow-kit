@@ -16,6 +16,20 @@
       "global": true
     }
   ],
+  "routes": [
+    {
+      "intent": "question",
+      "slot": "answer",
+      "skill": "teach",
+      "trigger": "for requested learning"
+    },
+    {
+      "intent": "question",
+      "slot": "answer",
+      "skill": "explain-simply",
+      "trigger": "for an accessible explanation"
+    }
+  ],
   "files": [],
   "rules": [
     {

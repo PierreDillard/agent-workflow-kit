@@ -10,6 +10,14 @@
       "source": "skills/memory-report"
     }
   ],
+  "routes": [
+    {
+      "intent": "closure",
+      "slot": "record",
+      "skill": "memory-report",
+      "trigger": "only for verified reusable knowledge, reusing the bug skill's evidence transfer"
+    }
+  ],
   "files": [
     {
       "source": "files/PROJECT_MEMORY.md",
