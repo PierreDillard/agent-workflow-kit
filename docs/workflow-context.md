@@ -52,6 +52,65 @@ initialisation instructions. Measure their use in fresh sessions before splittin
 Compare a resumed task and a late contract change with the same model, tools and checks.
 Verify the last signal, unresolved limits and next action before comparing costs.
 
+## Manual guidance contract
+
+Design for the pilot. The current CLI has no guidance selector. Guidance changes the
+help an agent receives while applying an installed skill. The [same acceptance cases](#acceptance-criteria-for-manual-guidance)
+govern triggers, permissions, scope, required order, evidence and completion at every
+level. The user's preferred answer length is independent.
+
+| Level | Help for the agent |
+|---|---|
+| `light` | Give the objective, constraints and required evidence. Leave the method to the agent. |
+| `standard` | Add the recommended procedure and relevant pitfalls. |
+| `guided` | Walk through that same procedure one short step at a time. Show its expected result. Add a focused example only if useful. |
+
+Use existing signals to advance. Guidance adds no approvals or reports. A clear
+request stays clear, an unresolved contract still stops affected edits, and a failed
+required check still prevents closure. Profiles, explicit module selection and global
+exports are independent of guidance. Minimal with `guided` still lacks Quality.
+Never infer a level from the model, host, client capabilities or a score.
+
+### One source per skill
+
+Keep one source directory and one SKILL.md with the name, trigger and mandatory
+rules readable without following links. The [manifest](module-manifest.md) owns
+routing. Put optional procedure details and examples in the skill's references once.
+Both richer levels use the same procedure. If links are unavailable, supply the
+relevant passage from that source when possible and disclose missing help. A
+self-contained skill such as [project-notes](../examples/modules/project-notes/skills/project-notes/SKILL.md)
+can serve all levels unchanged, without per-skill settings.
+
+For example, to change when duplication must be justified, edit only
+[reuse](../modules/quality/skills/reuse/SKILL.md). Regenerate both client mirrors
+from that source and compare them with the rendered original. All three paths must
+see the change. Never maintain level-specific copies or extra catalogue entries.
+
+### Session selection
+
+Accept only the three literal values above. Report the effective level and its
+source, even when a session explicitly repeats the project value.
+
+| Project | Session | Result and source |
+|---|---|---|
+| New, unset | Absent | `standard` from the default |
+| Existing, unset after upgrade | Absent | `standard` from the default, with no setting written back |
+| Explicit valid level | Absent | Use the configured level and report the project as its source |
+| Valid or unset | Explicit valid level | Requested level from this session |
+| Invalid | Any | Reject before writing and identify the project error |
+| Valid or unset | Invalid, including `auto` | Reject before writing and keep the previous state |
+| Valid or unset | Cleared or session ended | Reapply the project level or the default if unset |
+
+Keep the project setting or its absence across add and update. Overrides live
+only in the current session. Two sessions can differ without touching shared files,
+user exports or each other. Preserve project instructions and task progress on a
+switch. A client without a session control uses the project or default level.
+If asked to override it, report the unsupported request and the unchanged level.
+
+The [session probes](native-validation.md) show that a setting reached the first request. Verify the
+selected copy, delivered instructions and actual reference reads separately in
+the pilot before claiming support.
+
 ## Acceptance criteria for manual guidance
 
 Freeze the reference before changing skills. Use the untagged revision after v0.9.4

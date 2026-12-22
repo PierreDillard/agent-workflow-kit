@@ -47,6 +47,9 @@ identical user exports are retained; divergent exports refuse installation. Asse
 markers preserve their bytes. Text templates support `{{TASKS_DIR}}`, `{{KIT_DIR}}` (the kit's
 directory, `{{TASKS_DIR}}/.workflow`), `{{REPORT_TIMEZONE}}` and `{{module-id.setting}}`. JSON values are expanded after parsing, so quotes in settings remain valid.
 
+The [manual guidance contract](workflow-context.md#manual-guidance-contract)
+describes how to share one skill source across levels. No additional manifest field is required.
+
 ## Routes in project-workflow
 
 `project-workflow` stays a skill in `.claude/skills/` and its `.codex/` mirror, but it is generated:

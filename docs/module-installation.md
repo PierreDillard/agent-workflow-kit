@@ -21,6 +21,10 @@ installed modules and available catalogs and printed in the plan. No network dow
 Use `--profile minimal|continuity|complete` during initial installation; Complete has a fixed list
 of nine official modules and never automatically activates external discoveries.
 
+For the planned choice of guidance across sessions, see the
+[manual guidance contract](workflow-context.md#manual-guidance-contract).
+Choosing a profile determines which modules are installed.
+
 ## Validate a module
 
 Use an isolated Git checkout and a temporary `--user-root`, run installation or add with `--dry-run`,

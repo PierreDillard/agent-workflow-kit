@@ -475,7 +475,13 @@ for (const [profile, selection, modules] of [
     for (const moduleId of ['tasks', 'continuity', 'quality', 'bugs']) {
       const manifest = JSON.parse(readFileSync(join(repository, 'modules', moduleId, 'module.json')));
       for (const skill of manifest.skills) {
-        assert.equal(existsSync(join(setup.project, client, 'skills', skill.name, 'SKILL.md')), modules.includes(moduleId), `${client}/${skill.name}`);
+        const mirror = join(client, 'skills', skill.name, 'SKILL.md');
+        assert.equal(existsSync(join(setup.project, mirror)), modules.includes(moduleId), mirror);
+        // Verify the single source in docs/workflow-context.md#manual-guidance-contract independently of client selection.
+        if (modules.includes(moduleId)) {
+          const sourcePath = join(repository, 'modules', moduleId, skill.source, 'SKILL.md');
+          assert.equal(read(setup, mirror), rendered(readFileSync(sourcePath, 'utf8')), mirror);
+        }
       }
     }
   }
