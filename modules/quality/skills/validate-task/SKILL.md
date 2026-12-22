@@ -14,36 +14,16 @@ description: Confirm objective, invariants, ownership boundaries, scope and acce
 Skip read-only questions and audits. Skip isolated explicit edits only when none of the
 triggers above applies. A single file can change an external contract.
 
-## Process
+## Contract
 
-1. Resolve facts available from the selected task and code before asking the user.
-2. Present one compact checkpoint covering:
-   - **Objective** and concrete expected behavior;
-   - **Invariants** that must remain true;
-   - owning layers and source of truth;
-   - in-scope and out-of-scope work;
-   - acceptance checks;
-   - only decisions that still require the user.
-3. Wait for explicit confirmation before the first edit.
-4. If a later correction changes the contract, revalidate only that delta before continuing.
+Resolve facts from the task and code first. Cover the objective, expected behavior,
+invariants, owners and source of truth, scope and exclusions, and acceptance checks.
+Name forbidden layer mixing when several layers are involved.
 
-## Template
+Require explicit confirmation before editing. Reuse an already confirmed contract.
+Otherwise present one checkpoint under 15 lines, asking only about open decisions
+and confirmation. Stop affected edits until confirmed. After a correction or a new
+architecture decision, confirm only the changed part. Avoid broad audits and
+repeated checkpoints on each step.
 
-```
-Objective: ...
-Invariants: ...
-Owner / source of truth: ...
-In scope: ...
-Out of scope: ...
-Acceptance: ...
-Open decision: none | ...
-Confirm this contract before implementation?
-```
-
-## Rules
-
-- Keep the checkpoint under 15 lines and perform it once per implementation ticket.
-- Name forbidden layer mixing explicitly when several layers are involved.
-- After confirmation, implement only the confirmed scope.
-- A newly discovered architecture decision stops edits until its delta is confirmed.
-- Do not turn the checkpoint into a broad codebase audit or repeat it for every atomic step.
+For standard or guided help, use the [method](references/method.md). Skip it in light.

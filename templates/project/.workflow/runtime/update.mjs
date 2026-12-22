@@ -106,7 +106,7 @@ export function updateKit(options) {
     return entries.find(entry => entry.root === 'project' && entry.path === path)?.content ?? readFileSync(safePath(projectRoot, path));
   };
   entries.push(
-    { root: 'project', path: layout.rules, content: composeRules(modules, getContent, layout), mode: 0o644, owner: 'core', editable: false },
+    { root: 'project', path: layout.rules, content: composeRules(modules, getContent, layout, configuration.guidance), mode: 0o644, owner: 'core', editable: false },
     { root: 'project', path: layout.components, content: composeComponents(modules), mode: 0o644, owner: 'core', editable: false },
   );
   const proposedKeys = new Set(entries.map(keyOf));

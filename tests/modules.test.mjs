@@ -927,6 +927,73 @@ function updateFixture(context, extra = [], configuration = '') {
   return { ...setup, source };
 }
 
+function sessionGuidance(setup, level, success = true) {
+  return command(process.execPath, ['bin/ants.mjs', 'guidance', '--target', setup.project,
+    ...(level === undefined ? [] : [level])], success).trim();
+}
+
+test('manual guidance rejects invalid settings before writing, including a hidden invalid project value', context => {
+  const setup = fixture(context);
+  const empty = snapshot(setup.root);
+  for (const invalid of ['auto', 'unknown']) {
+    assert.match(install(setup, ['--guidance', invalid], false), /Invalid project guidance/);
+  }
+  assert.match(install(setup, ['--guidance', 'auto', '--guidance', 'light'], false), /only once/);
+  assert.deepEqual(snapshot(setup.root), empty);
+  install(setup, ['--guidance', 'light']);
+  assert.match(sessionGuidance(setup), /light \(project\)/);
+  const before = snapshot(setup.root);
+  assert.match(sessionGuidance(setup, 'auto', false), /Invalid session guidance/);
+  assert.match(sessionGuidance(setup, '--dry-run', false), /Use guidance/);
+  assert.match(add(setup, ['--modules', 'quality', '--guidance', 'guided'], false), /init-only/);
+  assert.deepEqual(snapshot(setup.root), before);
+  const broken = state(setup);
+  broken.configuration.guidance = 'auto';
+  writeFileSync(join(setup.project, kit, 'kit.json'), JSON.stringify(broken));
+  const corrupted = snapshot(setup.root);
+  assert.match(sessionGuidance(setup, 'standard', false), /Invalid project guidance/);
+  assert.match(add(setup, ['--modules', 'quality'], false), /Invalid project guidance/);
+  assert.deepEqual(snapshot(setup.root), corrupted);
+});
+
+test('manual guidance preserves the project selection across add and update without activating Quality', context => {
+  const setup = updateFixture(context, ['--profile', 'minimal', '--guidance', 'guided']);
+  const project = sessionGuidance(setup);
+  assert.match(project, /guided \(project\)/);
+  add(setup, ['--modules', 'continuity']);
+  update(setup, ['--yes']);
+  assert.equal(state(setup).configuration.guidance, 'guided');
+  assert.equal(sessionGuidance(setup), project);
+  assert.ok(read(setup, kit + '/PROJECT_RULES.md').includes(project));
+  assert.ok(command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')]).includes(project));
+  assert.equal(existsSync(join(setup.project, '.codex/skills/reuse')), false);
+  assert.doesNotMatch(read(setup, '.claude/skills/project-workflow/SKILL.md'), /`reuse`/);
+});
+
+test('manual guidance keeps one source per pilot skill across session choices and upgrades', context => {
+  const setup = updateFixture(context, ['--modules', 'tasks,memory,quality']);
+  const source = join(setup.source, 'modules/quality/skills/reuse/SKILL.md');
+  const changed = readFileSync(source, 'utf8') + '\nFixture invariant for every level.\n';
+  writeFileSync(source, changed);
+  update(setup, ['--yes']);
+  assert.equal(Object.hasOwn(state(setup).configuration, 'guidance'), false);
+  assert.match(sessionGuidance(setup), /standard \(default\)/);
+  const before = snapshot(setup.project);
+  for (const level of ['light', 'standard', 'guided']) {
+    assert.ok(sessionGuidance(setup, level).includes(level + ' (session)'));
+    for (const client of ['.claude', '.codex']) {
+      assert.equal(read(setup, client + '/skills/reuse/SKILL.md'), changed);
+      for (const name of ['reuse', 'validate-task', 'done-check']) {
+        const path = 'skills/' + name + '/references/method.md';
+        assert.equal(read(setup, client + '/' + path), readFileSync(join(setup.source, 'modules/quality', path), 'utf8'));
+      }
+    }
+  }
+  assert.match(sessionGuidance(setup), /standard \(default\)/);
+  assert.deepEqual(snapshot(setup.project), before);
+  assert.match(command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')]), /0 failure/);
+});
+
 function update(setup, extra = [], expectedSuccess = true) {
   return command('bash', [join(setup.source, 'module.sh'), 'update', '--target', setup.project, ...extra], expectedSuccess);
 }
@@ -1267,6 +1334,8 @@ test('update from 0.9.3 keeps untagged bug ledgers and their index while install
   for (const path of ['bugs/README.md', 'bugs/parser.md']) {
     assert.equal(snapshot(setup.project)[tasksDirectory + '/' + path], before[tasksDirectory + '/' + path], path);
   }
+  assert.equal(Object.hasOwn(state(setup).configuration, 'guidance'), false);
+  assert.match(sessionGuidance(setup), /standard \(default\)/);
   assert.equal(read(setup, '.codex/skills/bug-fix-trace/SKILL.md'), rendered(readFileSync(join(repository, 'modules/bugs/skills/bug-fix-trace/SKILL.md'), 'utf8')));
   assert.deepEqual(state(setup).modules.filter(module => ['bugs', 'quality'].includes(module.id)).map(module => module.version).sort(), ['1.3.0', '1.4.0']);
   assert.match(command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')]), /0 failure\(s\), 0 warning\(s\)/);

@@ -83,7 +83,7 @@ export function installOrAdd(options) {
   }
   const getContent = path => entries.find(entry => entry.root === 'project' && entry.path === path)?.content ?? readFileSync(safePath(projectRoot, path));
   for (const [path, content] of [
-    [layout.rules, composeRules(modules, getContent, layout)],
+    [layout.rules, composeRules(modules, getContent, layout, configuration.guidance)],
     [layout.components, composeComponents(modules)],
   ]) {
     const prior = previous?.files.find(file => file.root === 'project' && file.path === path);

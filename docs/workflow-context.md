@@ -54,7 +54,7 @@ Verify the last signal, unresolved limits and next action before comparing costs
 
 ## Manual guidance contract
 
-Design for the pilot. The current CLI has no guidance selector. Guidance changes the
+See [pilot usage](module-installation.md#manual-guidance). Guidance changes the
 help an agent receives while applying an installed skill. The [same acceptance cases](#acceptance-criteria-for-manual-guidance)
 govern triggers, permissions, scope, required order, evidence and completion at every
 level. The user's preferred answer length is independent.

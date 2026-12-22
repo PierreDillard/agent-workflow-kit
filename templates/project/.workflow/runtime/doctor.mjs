@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { digest, safePath, readJson, expandPattern } from './paths.mjs';
 import { resolveModules, verifyCheck } from './catalog.mjs';
+import { guidance } from './guidance.mjs';
 import { locateInstallation } from './layout.mjs';
 
 export function loadState(projectRoot) {
@@ -52,6 +53,7 @@ export function doctor(projectRoot, userRoot) {
   try {
     const { state, layout } = loadState(projectRoot);
     const warnings = checkState(state, { project: projectRoot, user: userRoot ?? state.configuration.userRoot });
+    console.log(guidance(state.configuration.guidance));
     console.log(`ok    ${state.modules.length} modules; managed files, mirrors, dependencies and declarative checks`);
     if (layout.legacy) warnings.push('0.1 root-level layout; run the kit update to move it into the task directory');
     for (const warning of warnings) console.log(`warn  ${warning}`);

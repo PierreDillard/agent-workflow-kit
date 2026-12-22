@@ -10,7 +10,8 @@ import { loadCatalog, officialModules } from '../templates/project/.workflow/run
 import { refine } from '../templates/project/.workflow/runtime/refine.mjs';
 import { verify } from '../templates/project/.workflow/runtime/verify.mjs';
 import { verificationCommands, phasedVerificationCommands } from '../templates/project/.workflow/runtime/verification-config.mjs';
-import { doctor } from '../templates/project/.workflow/runtime/doctor.mjs';
+import { guidance } from '../templates/project/.workflow/runtime/guidance.mjs';
+import { doctor, loadState } from '../templates/project/.workflow/runtime/doctor.mjs';
 import { locateInstallation, validateTasksDirectory } from '../templates/project/.workflow/runtime/layout.mjs';
 import { branchRoleKeys, initQuestions, projectQuestionSettings } from './init-questionnaire.mjs';
 
@@ -21,6 +22,7 @@ Commands:
   init      Install the kit into a Git project (alias: install)
   add       Add modules: add reporting quality, or --modules ids / --module PATH
   update    Preview the update, then apply it after confirmation
+  guidance  Print the session instruction: guidance [light|standard|guided]
   doctor    Check the installation without modifying it
   verify    Run configured project checks
   refine    Preview or promote an evidence-backed workflow change
@@ -41,6 +43,7 @@ Options:
   --approve-plan HASH    Human approval of the exact refinement plan
   --tasks-dir PATH       Single kit directory (default: tasks)
   --local                Keep the tasks directory out of Git (.git/info/exclude)
+  --guidance LEVEL       Set project guidance at init: light | standard | guided
   --profile NAME         minimal | continuity | complete
   --modules IDS          Comma-separated module IDs
   --module PATH          External module directory (repeatable)
@@ -71,12 +74,20 @@ function detectDefaultBranch(projectRoot) {
   return git(['-C', projectRoot, 'symbolic-ref', '--short', 'HEAD']) ?? 'main';
 }
 
-function parseArguments(argumentsList) {
+function parseArguments(command, argumentsList) {
   const options = { catalogs: [join(kitRoot, 'modules')], sources: [], settings: {}, positional: [], dryRun: false, yes: false };
   const valueFlags = { '--target': 'target', '--config': 'config', '--tasks-dir': 'tasksDirectory', '--user-root': 'userRoot',
-    '--profile': 'profile', '--phase': 'phase', '--timeout': 'timeout', '--record': 'record', '--tip': 'tip', '--approve-plan': 'approvePlan', '--expect-plan': 'expectPlan', '--revision': 'revision' };
+    '--guidance': 'guidance', '--profile': 'profile', '--phase': 'phase', '--timeout': 'timeout',
+    '--record': 'record', '--tip': 'tip', '--approve-plan': 'approvePlan', '--expect-plan': 'expectPlan', '--revision': 'revision' };
   while (argumentsList.length) {
     const flag = argumentsList.shift();
+    if (command === 'guidance' && flag.startsWith('-') && !['--target', '--help', '-h'].includes(flag)) {
+      throw new Error('Use guidance [LEVEL] [--target PATH]');
+    }
+    if (flag === '--guidance') {
+      if (!['init', 'install'].includes(command)) throw new Error('--guidance is an init-only option');
+      if (options.guidance !== undefined) throw new Error('Specify --guidance only once');
+    }
     if (flag === '--summary') { options.summary = true; continue; }
     if (flag === '--json') { options.json = true; continue; }
     if (flag === '--integrity') { options.integrity = true; continue; }
@@ -199,7 +210,7 @@ async function install(options) {
     settings: options.settings, dryRun: options.dryRun, modules: options.modules, profile: selection, userRoot,
     configuration: { projectName: values.PROJECT_NAME, tasksDirectory: values.TASKS_DIR, reportTimezone: values.REPORT_TIMEZONE,
       userRoot, installGlobalSkills, requirePrecommit, defaultBranch: values.DEFAULT_BRANCH, branchStrategy: values.BRANCH_STRATEGY,
-      featureBranchPrefix: values.FEATURE_BRANCH_PREFIX },
+      featureBranchPrefix: values.FEATURE_BRANCH_PREFIX, guidance: options.guidance },
     shellValues: Object.fromEntries(shellKeys.map(key => [key, values[key]])), branchPolicy,
     kitVersion: readFileSync(join(kitRoot, 'VERSION'), 'utf8').trim() });
   if (!trackTasksDirectory && !options.dryRun) excludeFromGit(projectRoot, values.TASKS_DIR);
@@ -234,8 +245,14 @@ async function main() {
   if (Number(process.versions.node.split('.')[0]) < 18) throw new Error('Node.js 18 or newer required');
   if (!git(['--version'])) throw new Error('Missing prerequisite: git');
   const [command = 'help', ...rest] = process.argv.slice(2);
-  const options = parseArguments([...rest]);
+  const options = parseArguments(command, [...rest]);
   if (options.help || command === 'help' || command === '--help' || command === '-h') { console.log(usage); return; }
+  if (command === 'guidance') {
+    if (options.positional.length > 1) throw new Error('Use guidance [LEVEL] [--target PATH]');
+    const { state } = loadState(resolveTarget(options.target));
+    console.log(guidance(state.configuration.guidance, options.positional[0]));
+    return;
+  }
   if (command === 'verify' || command === 'refine') {
     const allowed = command === 'verify' ? ['target', 'config', 'phase', 'timeout', 'integrity', 'json', 'summary', 'userRoot'] : ['target', 'record', 'tip', 'approvePlan'];
     const incompatible = Object.keys(options).find(key => !allowed.includes(key) && !['catalogs', 'sources', 'settings', 'positional', 'dryRun', 'yes'].includes(key));

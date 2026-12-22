@@ -61,5 +61,8 @@ testing; it is not a user install path (see README).
 
 The version comes from `VERSION` and `package.json`. The [document pattern guide](docs/document-pattern.md)
 describes the index, annex and archive rules and how modules check them.
-[Offline discovery probes](docs/native-validation.md) cover Claude Code and Codex before inference. Live model routing and Copilot remain unverified. Linux is the tested platform. The project is MIT;
+[Offline discovery probes](docs/native-validation.md) cover Claude Code and Codex before inference.
+The [manual guidance pilot](docs/native-validation.md#manual-guidance-pilot) used explicit links in
+read-only Codex sessions. Implicit routing and Copilot remain unverified. Linux is the tested platform.
+The project is MIT.
 `THIRD_PARTY_NOTICES.md` retains the notices for the skills attributed to Matt Pocock.

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { digest, readTree, safePath } from './paths.mjs';
 import { layoutFor } from './layout.mjs';
+import { guidance } from './guidance.mjs';
 import { routeSlots } from './catalog.mjs';
 
 const reservedTargets = ['.workflow', '.git', '.workflow-kit.env', '.workflow-kit.json', 'CLAUDE.md', 'AGENTS.md', '.claude/settings.json', '.codex/hooks.json'];
@@ -94,10 +95,11 @@ export function materializeModule(source, configuration, settings) {
     components, routes, settings: moduleSettings, fingerprint } };
 }
 
-export function composeRules(modules, getContent, layout) {
+export function composeRules(modules, getContent, layout, projectGuidance) {
   const activeIds = new Set(modules.map(module => module.id));
   const base = getContent(layout.baseRules).toString();
-  const sections = [base, `\n## Installed modules\n\n${modules.map(module => `${module.id}@${module.version}`).join(', ')}\n`];
+  const fallback = `\nUnless the user specifies a session level, use this setting for skills with optional help. ${guidance(projectGuidance)}\n`;
+  const sections = [base, fallback, `\n## Installed modules\n\n${modules.map(module => `${module.id}@${module.version}`).join(', ')}\n`];
   for (const point of ['session-start', 'task-validation', 'before-handoff']) {
     const rules = modules.flatMap(module => module.rules.filter(rule => rule.point === point &&
       (rule.when ?? []).every(moduleId => activeIds.has(moduleId))).map(rule => ({ ...rule, moduleId: module.id })));

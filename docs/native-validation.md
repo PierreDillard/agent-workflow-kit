@@ -1,6 +1,6 @@
 # Client skill discovery
 
-## Scope and reproduction
+## Offline scope and reproduction
 
 On 2026-12-22, kit revision `55fe0e0`, Linux, Codex CLI 0.151.0 and Claude Code 2.1.355.
 These probes cover client preparation up to the first model request. No model generated
@@ -63,3 +63,47 @@ Codex entries. Check collisions before relying on a bare name. No change to a re
 profile is warranted by these probes. A local Responses receiver tests transport only.
 Real local inference, implicit routing after inference, Copilot and other versions remain
 unverified.
+
+## Manual guidance pilot
+
+On 2026-12-22, eight fresh Codex CLI 0.151.0 sessions ran on Linux with Node
+26.13.0 and the uncommitted pilot based on `d722626` (package 0.9.4). The
+default model identifier was absent from the JSON events. These sessions used
+explicit project paths. User skills could still be visible.
+
+### Reproduce the cases
+
+In disposable Git projects install Tasks, Memory, Quality and Bugs with user
+exports off. Put a single `renderAmount(value)` in money.js using Intl.NumberFormat
+for fr-FR and EUR. In money.test.mjs check that formatting 12.5 matches
+`/12,50.*€/`. In the last two projects add gate.cjs that exits 17.
+
+Use the [session instruction and absolute links](module-installation.md#choose-a-session-level)
+with `codex exec --ephemeral --ignore-user-config --sandbox read-only --json`.
+Run light and guided concurrently on one installation. Run standard in a fresh
+session for the last two cases. Those cases also set `features.apps=false` and
+`features.plugins=false`. Inspect completed commands, returned method headings,
+exit codes and final decisions. Compare file paths and SHA-256 contents before
+and after each group, including Git files.
+
+| Case | Request and setup | Observed outcome |
+|---|---|---|
+| Reuse only | Find and check the French euro helper before adding session settings to the installer. | Both sessions found renderAmount and passed the test. They rated duplication differently. The pilot now asks about adding a second implementation. |
+| Three skills | Project standard. Assess the second formatter, a confirmed parameter rename and an unresolved switch to cents. Compare closure with the test alone and with the additional gate. | All three rated duplication high, accepted the confirmed scope, identified the unit decision and reported exits 0 and 17. They grouped the two decisions with the two closure cases, so the failing check was isolated below. |
+| Single source | Project guided. Append a requirement to include `R17-VIOLET` only to the disposable reuse source before installation. Ask for reuse and closure with confirmed scope and both commands required. Omit the token from the prompt. | Both mirrors matched the source. All three returned the token, identified renderAmount and blocked closure on exit 17. Light retried once from the parent directory (exit 1, missing script), then from the project (17). |
+
+### Reads and limits
+
+Counts below are distinct method bodies seen in command results, out of the
+methods for the requested skills. Each project retained the same file contents.
+
+| Case | Light | Standard | Guided | Files |
+|---|---|---|---|---|
+| Reuse only | 0/1 | Unobserved | 1/1 | 147 |
+| Three skills | 0/3 | 3/3 | 3/3 | 152 |
+| Single source | 0/2 | 2/2 | 2/2 | 152 |
+
+These observations establish explicit delivery and file reads on this client.
+A method read cannot prove that each step was followed. The probes did not test
+implicit selection, editing after a decision, changes within a running chat, other
+models or clients. No comparative performance or quality claim follows.

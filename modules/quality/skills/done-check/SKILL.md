@@ -5,7 +5,9 @@ description: Use before step completion, task closure or commit to check complex
 
 # Closure check
 
-Before finishing a step, closing a task or committing, check each touched file.
+Before finishing a step, closing a task or committing, compare observed results with
+the acceptance criteria. A failed or unverified required check blocks completion.
+Check each touched file.
 State one short answer per dimension across the patch, naming any exceptions.
 
 1. Complexity — remove unnecessary layers, wrappers and extra work.
@@ -16,3 +18,5 @@ State one short answer per dimension across the patch, naming any exceptions.
 
 Fix and recheck any issue. For three or more failures refactor first. Close only when all
 five pass. A commit needs explicit user authorization.
+
+For standard or guided help, use the [method](references/method.md). Skip it in light.

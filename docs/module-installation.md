@@ -21,9 +21,46 @@ installed modules and available catalogs and printed in the plan. No network dow
 Use `--profile minimal|continuity|complete` during initial installation; Complete has a fixed list
 of nine official modules and never automatically activates external discoveries.
 
-For the planned choice of guidance across sessions, see the
-[manual guidance contract](workflow-context.md#manual-guidance-contract).
-Choosing a profile determines which modules are installed.
+## Manual guidance
+
+This checkout pilots [manual guidance](workflow-context.md#manual-guidance-contract)
+for Quality's `reuse`, `validate-task` and `done-check`. Use the CLI from this checkout
+until a release includes the pilot. In a new Git project, point `ants` at that CLI.
+
+```bash
+ants init --profile complete --guidance guided
+ants doctor
+ants guidance
+```
+
+The optional init flag sets the project level in the kit inventory. The installer
+renders the fallback in PROJECT_RULES.md. Adding modules and updating preserve
+the setting. Older installations without it use the default after updating.
+
+### Choose a session level
+
+`ants guidance light` prints a line to include in the first message of one session.
+It does not launch a client or change files. For example, from a trusted project
+root with Quality installed and a path without spaces, send it to Codex like this.
+
+```bash
+hint=$(ants guidance light) &&
+  codex exec --ephemeral --sandbox read-only "$hint
+Use [\$reuse]($PWD/.codex/skills/reuse/SKILL.md) to find existing price formatters. Read only."
+```
+
+Repeat with `standard` or `guided` in another session. The explicit local path
+avoids [ambiguous names](native-validation.md). Check that the installed project
+owns the skill before invoking it. Check the command status before starting the
+client so an invalid choice cannot silently disappear.
+
+Start a fresh session without the override to return to the project setting.
+For a change within a chat, explicitly replace the earlier instruction using
+the new output, or use the output of `ants guidance` without a level to reset.
+The CLI reports the choice it resolves. It cannot inspect a running chat.
+Clients must receive the message and be able to read local references to use
+the extra help. Report unavailable help and keep all mandatory checks in force.
+See [observed client behavior](native-validation.md#manual-guidance-pilot).
 
 ## Validate a module
 
