@@ -1,32 +1,14 @@
 ---
 name: context-relay
-description: Prepare a branch-scoped handoff before context saturation while preserving the current atomic step and loading boundaries. Use when the conversation has run long, many files have been read or edited, context is being compressed, or coherence degrades; act proactively.
+description: Save the task resume point. Use when actual context limits or loss of recent decisions threaten continuation.
 ---
 
 # Context Relay
 
-## Trigger
+On a platform context warning, compaction or observed loss of recent decisions, save the current
+resume point using `ants` and `project-handoff`. Record unfinished work and uncertain effects as
+such; finish the current step only if it can safely be verified with the available context.
 
-Measured remaining context at or below 20% is authoritative: finish the current atomic step,
-invoke `project-handoff`, and start no new multi-file step. Never invent a percentage.
-
-Without a meter, use a conservative proxy only after an atomic boundary. A platform compaction,
-explicit low-context warning, or visible loss of recent decisions triggers the relay. Before a new
-multi-file step, two caution signals—more than 30 exchanges, more than 15 files read/edited, or a
-new multi-step task—also trigger it. State that this is a proxy, not a measured threshold.
-
-## Procedure
-
-1. Finish the atomic step already underway; do not start another multi-file step.
-2. Tell the user that context capacity has been reached and that a handoff is being prepared.
-3. Invoke `project-handoff` to update the branch handoff.
-4. Provide a self-contained resumption block: branch, verified work, decisions, affected files,
-   checks run, risks and the next action. Link canonical tasks, bugs, decisions and memory instead
-   of copying their content.
-5. Ask for a fresh session in the same project with that block as its first message.
-
-Never include secrets or a conversation dump in a handoff. The handoff is resumption state; its
-evidence remains in canonical project records.
-
-Apply `doc-pattern` to the relay document: sectioned annex, pointers to the owning task and
-memory theme rather than inlined evidence.
+Continue from the saved task if the session can do so reliably. If context capacity prevents
+continuing, give the user the task link and next action for a fresh session. Use actual platform
+signals; never estimate remaining context from exchange counts or files read.

@@ -22,13 +22,13 @@
       "intent": "handoff",
       "slot": "relay",
       "skill": "context-relay",
-      "trigger": "at its trigger"
+      "trigger": "when actual context limits threaten continuation"
     },
     {
       "intent": "handoff",
       "slot": "relay",
       "skill": "project-handoff",
-      "trigger": "before ending unfinished work"
+      "trigger": "before ending unfinished work when a pointer helps"
     }
   ],
   "files": [],
