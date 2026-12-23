@@ -1,22 +1,12 @@
 ---
 name: done-check
-description: Use before step completion, task closure or commit to check complexity, readability, API, consistency and reuse.
+description: Use for task closure or a changed verification verdict to compare current evidence, criteria and code quality.
 ---
 
 # Closure check
 
-Before finishing a step, closing a task or committing, compare observed results with
-the acceptance criteria. A failed or unverified required check blocks completion.
-Check each touched file.
-State one short answer per dimension across the patch, naming any exceptions.
+Match the acceptance criteria to actual checks on the current change. A failed or unverified required check blocks completion. Review the diff for complexity, readability, API, consistency and extensibility/reuse; inspect changed files and fix defects. Rerun affected checks after a fix.
 
-1. Complexity — remove unnecessary layers, wrappers and extra work.
-2. Readability — can a new reader follow it in 30 seconds? Clarify names and conditions.
-3. API — simplify callers and return types, remove superseded entry points.
-4. Consistency — compare naming, placement and error handling with 2–3 nearby examples.
-5. Extensibility — remove duplication and avoid coupling that blocks the next known use.
+Reuse valid evidence and the closure verdict while unchanged, including before an authorized commit. Record the outcome and exceptions in the task or response; a separate five-part report is useful only when requested or needed to resolve a defect. Closure or review never authorizes a commit.
 
-Fix and recheck any issue. For three or more failures refactor first. Close only when all
-five pass. A commit needs explicit user authorization.
-
-For standard or guided help, use the [method](references/method.md). Skip it in light.
+In standard or guided help, use the [method](references/method.md) when the decision needs it. Skip it in light or when the evidence and verdict are settled.

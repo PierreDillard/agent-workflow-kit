@@ -1,17 +1,10 @@
 ---
 name: reuse
-description: Use before implementation, fixes and refactoring to find reusable code and tests.
+description: Use before implementation when compatible code or test evidence is missing or ownership changes.
 ---
 
 # Reuse
 
-Before coding, search the owning code and tests for the closest implementation. Reuse
-current search evidence.
+Reuse current search evidence. Otherwise search the owning code and tests, compare behavior, inputs and outputs, and reuse or extend a compatible implementation. Create distinct behavior only where existing code cannot serve it clearly or correctly.
 
-Report briefly with candidate paths, choice and reason, likely files and the risk of
-duplicating behavior if a new implementation is added (low/medium/high and why).
-Reuse a match, extend a near match, extract repeated logic.
-Create only for distinct behavior, no close match or when coupling or clarity makes reuse
-worse. Always identify any accepted duplication by path and justify it.
-
-For standard or guided help, use the [method](references/method.md). Skip it in light.
+Broaden the search only when a candidate or owner remains uncertain. Record a candidate, decision and reason if it changes the plan; justify any accepted duplication. In standard or guided help, use the [method](references/method.md) when a decision needs it. Skip it in light or when current evidence settles the decision.

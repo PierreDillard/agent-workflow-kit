@@ -132,19 +132,19 @@
       "intent": "implementation",
       "slot": "gates",
       "skill": "architect",
-      "trigger": "before new or moved files or refactoring; follow its design input before finalizing a task if it changes scope"
+      "trigger": "before new or moved files or structural refactors when placement or ownership needs validation"
     },
     {
       "intent": "implementation",
       "slot": "gates",
       "skill": "consistency-check",
-      "trigger": "when introducing constructs across owning layers; follow its design input before finalizing a task if it changes scope"
+      "trigger": "for new cross-layer constructs when the owning pattern is not already known"
     },
     {
       "intent": "implementation",
       "slot": "gates",
       "skill": "explicit-naming",
-      "trigger": "for JS/TS code"
+      "trigger": "for meaningful naming decisions or a requested naming review"
     },
     {
       "intent": "implementation",
@@ -174,34 +174,37 @@
       "intent": "implementation",
       "slot": "gates",
       "skill": "tdd",
-      "trigger": "for requested test-first development"
+      "trigger": "for requested or locally required test-first development"
     },
     {
       "intent": "implementation",
       "slot": "gates",
       "skill": "code-simplification",
-      "trigger": "for clarity refactors"
+      "trigger": "for requested or necessary clarity refactors"
     },
     {
       "intent": "implementation",
       "slot": "contract",
       "skill": "validate-task",
-      "trigger": "for behavior changes, ambiguity, multiple layers or an external contract within a single layer"
+      "trigger": "when behavior, an external contract within a single layer, ownership or multiple layers need clarification or a confirmed contract changes"
     },
     {
       "intent": "implementation",
       "slot": "before-edit",
-      "skill": "next-change"
+      "skill": "next-change",
+      "trigger": "for a structural choice affecting the next likely change"
     },
     {
       "intent": "implementation",
       "slot": "before-edit",
-      "skill": "reuse"
+      "skill": "reuse",
+      "trigger": "when compatible code or test evidence is missing or the owner changes"
     },
     {
       "intent": "implementation",
       "slot": "after-checks",
-      "skill": "done-check"
+      "skill": "done-check",
+      "trigger": "for task closure or a changed scope or verification verdict"
     },
     {
       "intent": "merge",

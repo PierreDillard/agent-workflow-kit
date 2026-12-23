@@ -7,10 +7,12 @@ preparation to the rules needed for the current decision.
 
 The session hook points to branch files. Project rules select installed contributions.
 The router calls branch preflight before development writes. Tasks selects the existing
-record. Quality still requires a targeted search and a next-change decision. Reuse now
-runs in the current context without a forced model or separate exploration session.
+record. For a known, scoped edit, reuse the current code, test and contract evidence.
+Quality routes targeted search to `reuse` when evidence is missing and a next-change
+review to structural decisions; it does not demand separate reports for known choices.
 Creation and restructuring use `write-task`. A new risk interrupts affected edits and
-reopens the relevant checks. An external contract triggers confirmation even in one file.
+reopens the relevant checks. An unresolved external contract requires confirmation even
+in one file. Required checks and closure evidence are reused while current.
 
 ## Installed instruction bytes
 
@@ -37,6 +39,28 @@ Run `node --test --test-name-pattern='project workflow distribution' tests/modul
 for the first three scoped budgets. The ceilings allow some wording changes. Recheck
 the path and its triggers before raising a ceiling. Updates from the baseline on all
 four module selections preserved a sample resume section and passed doctor.
+
+## Reduced routine path (December 23, 2026)
+
+Compared fresh installations from `3f209ce` and the uncommitted candidate on that
+revision, with local-only exports, default task directory and the same selections.
+For a scoped edit with an established contract and reusable code/test evidence,
+count one composed rules file, `project-workflow`, `branch-router` and `ants`.
+The reference also requires `next-change` and `reuse` before code edits when
+Quality is installed. The candidate invokes those skills only when a structural
+choice or missing reuse evidence requires them.
+
+| Selection | Routine preparation bytes, reference | Candidate | All installed SKILL.md bytes, reference | Candidate |
+|---|---:|---:|---:|---:|
+| minimal | 12,661 | 10,914 | 17,616 | 15,869 |
+| tasks,memory,quality,bugs | 15,436 | 12,688 | 65,507 | 46,417 |
+| complete | 20,628 | 16,013 | 91,639 | 72,549 |
+
+Count one Codex mirror only. The selections retain 7, 28 and 35 skill identifiers,
+respectively. Description bytes decrease from 1,750 to 1,457, 7,203 to 5,054 and
+9,071 to 6,922. The measurements count distributed bytes, including the conditional
+instructions in the router. Actual reads, context occupancy, token use and quality
+on interrupted missions require native evaluation.
 
 ## Verification output
 
@@ -76,7 +100,8 @@ Never infer a level from the model, host, client capabilities or a score.
 Keep one source directory and one SKILL.md with the name, trigger and mandatory
 rules readable without following links. The [manifest](module-manifest.md) owns
 routing. Put optional procedure details and examples in the skill's references once.
-Both richer levels use the same procedure. If links are unavailable, supply the
+Both richer levels use the same optional procedure when it serves the current decision.
+A settled decision can reuse its evidence. If links are unavailable, supply the
 relevant passage from that source when possible and disclose missing help. A
 self-contained skill such as [project-notes](../examples/modules/project-notes/skills/project-notes/SKILL.md)
 can serve all levels unchanged, without per-skill settings.

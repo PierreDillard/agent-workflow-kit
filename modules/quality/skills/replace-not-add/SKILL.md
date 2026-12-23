@@ -1,16 +1,8 @@
 ---
 name: replace-not-add
-description: Before adding a new utility function, find and remove the one it replaces. Enforces replace+delete atomicity — never leave dead code behind. Use when adding/refactoring utility functions, simplifying an API, or when user says "simplifie l'api", "retire les fonctions obsolètes", "don't add without removing".
-model: haiku
+description: Use when replacing a utility to avoid duplicate behavior and preserve valid consumers of the old API.
 ---
 
 # Replace, don't add
 
-Before writing any new utility function:
-
-1. **Search** — grep for existing functions with the same input/output shape. Check all importers.
-2. **List redundancies** — every function the new one makes obsolete.
-3. **Replace atomically** — write new + delete obsolete + update all call sites in one step.
-4. **Verify** — grep that deleted names no longer appear anywhere.
-
-Never add a function that duplicates an existing one. Never leave an old function "just in case".
+Find existing equivalents and their callers. Reuse or extend compatible code. When the contract permits a replacement, move callers and remove obsolete internal code in the same change; check for remaining references. Preserve public consumers or obtain an explicit migration decision before removing a public API. Verify the behavior and avoid unrelated removal.

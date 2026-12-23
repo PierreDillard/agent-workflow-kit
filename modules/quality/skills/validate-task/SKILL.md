@@ -1,29 +1,12 @@
 ---
 name: validate-task
-description: Confirm objective, invariants, ownership boundaries, scope and acceptance checks before ambiguous, contractual or multi-layer implementation, and after corrections that change them. Use when a request is ambiguous, contractual or spans several layers, before implementing it, and again after a correction changes its scope.
+description: Use when behavior, external contract, ownership or acceptance decisions need clarification or change.
 ---
 
 # Validate Task
 
-## When to use
+Recover objective, invariants, owners, scope and acceptance checks from the task and code. Check external contracts and layer boundaries; a single file can change an external contract. Reuse an already confirmed contract without repeated confirmation.
 
-- Before a change that affects behavior, an external contract or more than one owning layer.
-- When an implementation request leaves a product or architecture decision ambiguous.
-- After a user correction changes an invariant, boundary or expected behavior.
+If a product or architecture decision remains open, present only that decision and the proposed check in one brief checkpoint. Require explicit agreement on the unresolved contract before affected edits. When a correction changes an agreed invariant, confirm the changed part only. Keep independent authorized work moving.
 
-Skip read-only questions and audits. Skip isolated explicit edits only when none of the
-triggers above applies. A single file can change an external contract.
-
-## Contract
-
-Resolve facts from the task and code first. Cover the objective, expected behavior,
-invariants, owners and source of truth, scope and exclusions, and acceptance checks.
-Name forbidden layer mixing when several layers are involved.
-
-Require explicit confirmation before editing. Reuse an already confirmed contract.
-Otherwise present one checkpoint under 15 lines, asking only about open decisions
-and confirmation. Stop affected edits until confirmed. After a correction or a new
-architecture decision, confirm only the changed part. Avoid broad audits and
-repeated checkpoints on each step.
-
-For standard or guided help, use the [method](references/method.md). Skip it in light.
+In standard or guided help, use the [method](references/method.md) when the decision needs it. Skip it in light or when the contract and evidence are settled.

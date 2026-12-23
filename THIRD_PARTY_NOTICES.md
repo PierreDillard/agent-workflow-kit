@@ -17,6 +17,10 @@ The original upstream revision for these local copies was not recorded; pin it b
 upstream synchronization. This notice supplements, rather than replaces, the project's root MIT
 license.
 
+The local `modules/quality/skills/code-simplification/` skill was inspired by the
+[Codex Simplifier plugin](https://github.com/openai/plugins/blob/main/plugins/code-simplifier/agents/code-simplifier.md)
+as credited in earlier revisions of the skill.
+
 ```
 MIT License
 

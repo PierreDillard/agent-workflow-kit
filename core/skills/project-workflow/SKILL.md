@@ -1,50 +1,20 @@
 ---
 name: project-workflow
-description: Classify non-trivial project requests and route questions, audits, planning, bugs, implementation and merges through the skills installed in the project. Use when selecting a workflow for non-trivial work or resuming an existing task.
+description: Use for non-trivial project requests or resuming work; route through installed skills, policy and checks.
 ---
 
 # Project Workflow
 
-Use active client guidance and local policies. Read `{{KIT_DIR}}/PROJECT_RULES.md` once, apply
-session-start rules immediately and refresh changed inputs. This skill is generated from the
-installed modules and names only installed skills; also use the active client's local skills. Open references at their trigger. State route, owner, invariants and check
-briefly, reusing confirmed decisions. Separate mixed intents and permissions.
+Read `{{KIT_DIR}}/PROJECT_RULES.md` once. Reuse known local policy, task, decisions and evidence. Load only relevant contributions and refresh changed inputs. For versioned writes use [branch-router](../branch-router/SKILL.md) and complete development preflight before creating or updating the task, status or code. Reuse the preflight while branch and effort remain unchanged in this session. If HEAD is unavailable leave SHA and target unresolved.
 
-For versioned changes use [branch-router](../branch-router/SKILL.md). On development start
-or resume complete its preflight before creating or updating the task, status or code.
-If HEAD is unavailable report it and leave SHA and target unresolved.
+For questions, audits, reviews, planning, bugs, documentation initialisation, pull requests, releases and merges, consult the matching [route](references/routes.md) before acting. Questions and audits remain read-only and need no task.
 
-For questions, audits, reviews, planning, bugs, documentation initialisation, pull requests,
-releases and merges, consult the matching [route](references/routes.md) before acting.
-Questions and audits are read-only and need no task. For implementation use the stages below.
+## Implementation
 
-### Implementation stages
+1. **Prepare.** Start at the existing task or resume point, owning code and known checks. For an isolated edit with explicit scope, reuse the owner, implementation and checks without rewriting the plan. {{when:implementation.design,implementation.gates|Open [design gates](references/before-writing.md) before drafting or editing only for applicable triggers: growth, lifecycle, runtime cost or performance claims, uncertain placement or ownership, unfamiliar cross-layer patterns, structural or clarity refactors, uncertain API/types, failure propagation, replacement, meaningful naming decisions or requested or locally required TDD.}} {{route:implementation.prepare|Use | and |.}}
+2. **Before editing.** {{route:implementation.contract|Use | or |.}} Honor the confirmed contract. {{route:implementation.before-edit|Use | and |.}} Reuse known compatible code and tests. If an unresolved choice or new risk emerges, pause affected edits and confirm only the contract delta before continuing.
+3. **Verify and close.** If the task specifies all applicable checks, run them directly. When checks need selecting or reconciling, use [verification](references/verification.md) before running them. Apply installed task-validation contributions once on current evidence. {{route:implementation.after-checks|Apply | and | after technical checks pass.}} Record actual outcomes, limits and next action in the existing task or response. A failed or unverified required check blocks closure. For handoff see [verification](references/verification.md#handoff).
 
-1. **Prepare.** {{route:implementation.prepare|Use | and |. }}Start at the applicable task or resume section,
-   owning code and known probe. For an isolated edit with explicit scope, owner and checks,
-   reuse them directly without rewriting the plan.
-   {{when:implementation.design,implementation.gates|Open [design gates](references/before-writing.md) before drafting or editing for growth, lifecycle, shared state, possible or uncertain runtime cost, performance claims, new or moved files, refactors, cross-layer constructs, JS/TS edits, failure propagation, API/type uncertainty, utility replacement or TDD.}}
-2. **Before the first code edit.** {{route:implementation.contract|Use | or |. }}Confirm the
-   affected contract before editing. {{route:implementation.before-edit|Always apply | then |.}}
-   If a risk or dependency emerges, pause affected edits and reapply relevant gates,
-   confirming any contract delta before continuing.
-3. **After the patch.** If the task specifies all applicable checks, run them directly.
-   When checks need selecting or reconciling, use [verification](references/verification.md)
-   before running them. Apply the installed task-validation contributions.
-   {{route:implementation.after-checks|Read and apply | and | after technical checks pass.}} For handoff see [verification](references/verification.md#handoff).
+Check `{{KIT_DIR}}/kit.json` only for unclear ownership. Report missing skills or checks, investigate installation issues with `workflow-doctor` when needed, and suspend only dependent work. For an uncertain integration prove the smallest real end-to-end slice first, with lifecycle/cleanup and limits; mocks alone cannot prove the boundary.
 
-## Missing capabilities and permissions
-
-Check `{{KIT_DIR}}/kit.json` only for unclear ownership. When no task applies, keep the short plan
-and verified evidence in the response. Honor independently required checks.
-If an installed skill or a required check is unavailable, report the gap, use `workflow-doctor`
-for suspected installation integrity, and suspend only the dependent action.
-
-No route authorizes launching agents, creating/switching branches, committing, pushing, merging
-or publishing. Preserve the user's scope and existing exact authorization.
-
-## Integration proof before expansion
-
-For an uncertain integration, prove the smallest real end-to-end slice first (the first task
-step when a task applies). Keep lifecycle and cleanup guarantees. Record results and limits. A mock,
-failure or missing proof blocks dependent expansion. Report the gap.
+No route authorizes agent launches, branch creation/switches, commits, pushes, merges or publication. Preserve explicit scope and permissions.
