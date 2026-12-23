@@ -49,10 +49,46 @@ export function checkState(state, roots) {
   return warnings;
 }
 
+// Only inspect known installed skill names at the client discovery paths. Personal
+// files are never managed here, and a matching entry does not prove which copy a client selects.
+function skillCopyWarnings(state, roots) {
+  const warnings = [];
+  const projectSkills = state.files.filter(file => file.root === 'project' &&
+    /^\.(claude|codex)\/skills\/[^/]+\/SKILL\.md$/.test(file.path));
+  for (const skill of projectSkills) {
+    const candidates = [{ root: 'user', path: skill.path }];
+    if (skill.path.startsWith('.codex/')) {
+      const agentsPath = skill.path.replace('.codex/', '.agents/');
+      candidates.push({ root: 'user', path: agentsPath }, { root: 'project', path: agentsPath });
+    }
+    for (const candidate of candidates) {
+      if (state.files.some(file => file.root === candidate.root && file.path === candidate.path)) continue;
+      const location = `${candidate.root}:${candidate.path}`;
+      try {
+        const path = safePath(roots[candidate.root], candidate.path);
+        const metadata = lstatSync(path);
+        if (!metadata.isFile()) {
+          warnings.push(`Unverified skill copy: ${location} (not a regular SKILL.md)`);
+          continue;
+        }
+        const projectSize = lstatSync(safePath(roots.project, skill.path)).size;
+        const matches = metadata.size === projectSize && digest(readFileSync(path)) === skill.sha256;
+        warnings.push(`Unmanaged skill copy: ${location} (${matches ? 'matching SKILL.md' : 'different SKILL.md'}; project:${skill.path})`);
+      } catch (error) {
+        if (error.code === 'ENOENT' || error.code === 'ENOTDIR') continue;
+        warnings.push(`Unverified skill copy: ${location} (path not safely readable)`);
+      }
+    }
+  }
+  return warnings;
+}
+
 export function doctor(projectRoot, userRoot) {
   try {
     const { state, layout } = loadState(projectRoot);
-    const warnings = checkState(state, { project: projectRoot, user: userRoot ?? state.configuration.userRoot });
+    const roots = { project: projectRoot, user: userRoot ?? state.configuration.userRoot };
+    const warnings = checkState(state, roots);
+    warnings.push(...skillCopyWarnings(state, roots));
     console.log(guidance(state.configuration.guidance));
     console.log(`ok    ${state.modules.length} modules; managed files, mirrors, dependencies and declarative checks`);
     if (layout.legacy) warnings.push('0.1 root-level layout; run the kit update to move it into the task directory');

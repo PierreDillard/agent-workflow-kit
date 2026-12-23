@@ -389,6 +389,74 @@ test('bugs without memory or quality installs a healthy trace skill whose option
   assert.match(command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')]), /0 failure\(s\), 0 warning\(s\)/);
 });
 
+test('init defaults to minimal local skills without modifying an existing user catalogue', context => {
+  const setup = fixture(context);
+  writeFileSync(setup.config, `PROJECT_NAME=Default fixture\nTASKS_DIR=${tasksDirectory}\n`);
+  const personal = join(setup.user, '.codex/skills/ants/SKILL.md');
+  mkdirSync(resolve(personal, '..'), { recursive: true });
+  writeFileSync(personal, 'Personal ANTS instructions');
+  const before = snapshot(setup.user);
+  install(setup);
+  const initial = state(setup);
+  assert.equal(initial.configuration.installGlobalSkills, false);
+  assert.deepEqual(initial.modules.map(module => module.id), ['memory', 'tasks']);
+  assert.equal(initial.files.some(file => file.root === 'user'), false);
+  for (const client of ['.claude', '.codex']) {
+    assert.equal(existsSync(join(setup.project, client, 'skills/ants/SKILL.md')), true);
+  }
+  assert.deepEqual(snapshot(setup.user), before);
+  add(setup, ['quality']);
+  assert.equal(state(setup).configuration.installGlobalSkills, false);
+  assert.deepEqual(state(setup).modules.map(module => module.id), ['memory', 'tasks', 'quality']);
+  assert.deepEqual(snapshot(setup.user), before);
+});
+
+test('doctor distinguishes unmanaged copies of installed skills without modifying either catalogue', context => {
+  const setup = fixture(context); install(setup);
+  const entry = '.codex/skills/ants/SKILL.md';
+  const copies = [
+    [setup.user, entry, read(setup, entry)],
+    [setup.user, '.claude/skills/ants/SKILL.md', 'Private Claude instructions'],
+    [setup.project, '.agents/skills/ants/SKILL.md', 'Private project instructions'],
+    [setup.user, '.codex/skills/unrelated/SKILL.md', 'Unrelated skill'],
+  ];
+  for (const [root, path, content] of copies) {
+    mkdirSync(resolve(root, path, '..'), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+  const link = join(setup.user, '.agents/skills/ants/SKILL.md');
+  mkdirSync(resolve(link, '..'), { recursive: true });
+  symlinkSync(join(setup.project, entry), link);
+  const projectBefore = snapshot(setup.project), userBefore = snapshot(setup.user);
+  const output = command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')]);
+  assert.match(output, /Unmanaged skill copy: user:\.codex\/skills\/ants\/SKILL\.md \(matching SKILL\.md/);
+  assert.match(output, /Unmanaged skill copy: user:\.claude\/skills\/ants\/SKILL\.md \(different SKILL\.md/);
+  assert.match(output, /Unmanaged skill copy: project:\.agents\/skills\/ants\/SKILL\.md \(different SKILL\.md/);
+  assert.match(output, /Unverified skill copy: user:\.agents\/skills\/ants\/SKILL\.md/);
+  assert.doesNotMatch(output, /Private Claude instructions|Private project instructions|unrelated/);
+  assert.match(output, /0 failure\(s\), 4 warning\(s\)/);
+  assert.deepEqual(snapshot(setup.project), projectBefore);
+  assert.deepEqual(snapshot(setup.user), userBefore);
+});
+
+test('explicit global exports remain managed and divergent content is rejected', context => {
+  const setup = fixture(context, 'INSTALL_GLOBAL_SKILLS=true\n');
+  install(setup);
+  const initial = state(setup);
+  assert.equal(initial.configuration.installGlobalSkills, true);
+  for (const client of ['.claude', '.codex']) {
+    const path = `${client}/skills/ants/SKILL.md`;
+    assert.equal(readFileSync(join(setup.user, path), 'utf8'), read(setup, path));
+  }
+  assert.match(command('bash', [join(setup.project, kit, 'scripts/workflow-doctor.sh')]), /0 failure\(s\), 0 warning\(s\)/);
+  const path = join(setup.user, '.claude/skills/ants/SKILL.md');
+  writeFileSync(path, 'Divergent managed export');
+  const projectBefore = snapshot(setup.project), userBefore = snapshot(setup.user);
+  assert.match(add(setup, ['quality'], false), /Managed file changed: user:\.claude\/skills\/ants\/SKILL\.md/);
+  assert.deepEqual(snapshot(setup.project), projectBefore);
+  assert.deepEqual(snapshot(setup.user), userBefore);
+});
+
 test('minimal: selected capabilities only, project context preserved, dry run non-mutating and doctor healthy', context => {
   const setup = fixture(context);
   writeFileSync(join(setup.project, 'CLAUDE.md'), '# Local rules\n');

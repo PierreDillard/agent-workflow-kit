@@ -172,7 +172,7 @@ async function install(options) {
   const values = { PROJECT_NAME: basename(projectRoot),
     DEFAULT_BRANCH: configuration.DEFAULT_BRANCH ?? detectDefaultBranch(projectRoot), BRANCH_STRATEGY: 'flat',
     FEATURE_BRANCH_PREFIX: 'dev/', BRANCH_POLICY_FILE: '', TASKS_DIR: 'tasks', DEV_COMMAND: '',
-    ...Object.fromEntries([...checkKeys, ...projectQuestionSettings].map(key => [key, ''])), REQUIRE_PRECOMMIT: 'false', INSTALL_GLOBAL_SKILLS: 'true',
+    ...Object.fromEntries([...checkKeys, ...projectQuestionSettings].map(key => [key, ''])), REQUIRE_PRECOMMIT: 'false', INSTALL_GLOBAL_SKILLS: 'false',
     REPORT_TIMEZONE: 'Europe/Paris', TRACK_TASKS_DIR: 'true', ...configuration };
   if (options.tasksDirectory) values.TASKS_DIR = options.tasksDirectory;
   if (options.local) values.TRACK_TASKS_DIR = 'false';

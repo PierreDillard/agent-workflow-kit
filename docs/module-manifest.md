@@ -42,8 +42,9 @@ corresponding contributions instead of overwriting them through `files`. Before 
 went to `.claude/scripts/`; that destination is now refused.
 
 Skills are always installed in project-local Claude and Codex directories, with identical contents.
-`global: true` additionally exports both user-level mirrors if INSTALL_GLOBAL_SKILLS=true. Existing
-identical user exports are retained; divergent exports refuse installation. Assets without template
+`global: true` additionally exports both user-level mirrors if
+`INSTALL_GLOBAL_SKILLS=true` is explicitly configured. Existing identical user exports
+are retained; divergent exports refuse installation. Assets without template
 markers preserve their bytes. Text templates support `{{TASKS_DIR}}`, `{{KIT_DIR}}` (the kit's
 directory, `{{TASKS_DIR}}/.workflow`), `{{REPORT_TIMEZONE}}` and `{{module-id.setting}}`. JSON values are expanded after parsing, so quotes in settings remain valid.
 

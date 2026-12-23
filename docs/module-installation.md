@@ -1,5 +1,29 @@
 # Install and validate modules
 
+## Project-local installation
+
+A plain `ants init` selects the `minimal` profile (`tasks` and `memory`) and
+installs skills only in the project. Global exports are disabled by default.
+Select other modules explicitly as needed.
+
+To opt in to user-level skill exports, set `INSTALL_GLOBAL_SKILLS=true` in a
+project configuration file and pass it to `ants init --config FILE`. Only skills
+marked for global export are exported. `add` extends the selection with the
+requested modules and their dependencies. `update` preserves the selection.
+Both commands retain the installation's export preference. The `--local` option
+controls Git tracking of the task directory independently.
+
+`ants doctor` reports unmanaged same-name skill entry files in the configured
+user-level `.claude`, `.codex` and `.agents` directories and the project's
+`.agents` directory. It compares only known installed names and the relevant
+`SKILL.md` bytes. A matching entry can still be visible twice; a different entry
+can expose conflicting instructions. A symlink or unreadable path is reported
+as unverified. These warnings do not establish client precedence, compare all
+linked references or modify personal files. To investigate a warning, inspect the
+reported path and use the explicit project skill path while resolving the copies
+voluntarily. Managed exports already verified by the inventory are exempt from
+these warnings; changed managed content remains an integrity failure.
+
 ## Add an external module
 
 A module is a local directory containing `module.json` and its assets. Official modules and
