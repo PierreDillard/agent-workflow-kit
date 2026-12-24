@@ -63,6 +63,9 @@ The version comes from `VERSION` and `package.json`. The [document pattern guide
 describes the index, annex and archive rules and how modules check them.
 [Offline discovery probes](docs/native-validation.md) cover Claude Code and Codex before inference.
 The [manual guidance pilot](docs/native-validation.md#manual-guidance-pilot) used explicit links in
-read-only Codex sessions. Implicit routing and Copilot remain unverified. Linux is the tested platform.
+read-only Codex sessions. The [handoff discovery trial](docs/native-validation.md#automatic-handoff-discovery-in-codex)
+verified automatic handoff discovery in a fresh Codex CLI session after hook approval and records
+the context measurements. Broader implicit routing and Copilot validation remain open. Linux is
+the tested platform.
 The project is MIT.
 `THIRD_PARTY_NOTICES.md` retains the notices for the skills attributed to Matt Pocock.

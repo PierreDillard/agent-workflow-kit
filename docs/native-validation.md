@@ -107,3 +107,36 @@ These observations establish explicit delivery and file reads on this client.
 A method read cannot prove that each step was followed. The probes did not test
 implicit selection, editing after a decision, changes within a running chat, other
 models or clients. No comparative performance or quality claim follows.
+
+## Automatic handoff discovery in Codex
+
+On 2026-12-24, two fresh read-only Codex CLI 0.151.0 sessions ran on Linux with
+Sol 5.6 at medium effort. Both used the same existing Git project, with a recorded
+verification checkpoint and uncommitted changes. ANTS `396a03a` was installed with
+the `continuity` profile and `light` guidance. Both prompts asked for the active
+task, verified state, next step and outstanding checks without naming the task
+or branch.
+
+With the project and the `SessionStart` hook approved, the handoff path reached
+Codex before its first tool call. It found the active task, correctly described
+the verified local changes and recovered the next action and pending manual
+checks. The session with hooks disabled recovered the same state by inspecting
+the branch and handoff files. Both runs completed successfully in read-only mode.
+An exploratory run without project trust reached the task file and hit the usage
+limit before its final response.
+
+| Measure | Approved hook | Hooks disabled |
+|---|---:|---:|
+| Input tokens on the first request | 17,686 | 17,655 |
+| Peak input tokens in one request | 27,648 | 27,597 |
+| Cumulative input tokens, including cache hits | 112,466 | 153,222 |
+| Uncached input tokens | 16,780 | 11,103 |
+| Local commands | 4 | 6 |
+| Elapsed time (s) | 43.65 | 45.69 |
+
+The first request used 31 more input tokens with the hook. That run used 26.6%
+fewer cumulative input tokens, with a similar request peak. The run without
+hooks came second and had a warmer cache. This single pair establishes automatic
+handoff discovery for the approved hook in this CLI setup. A general context-cost
+gain and a comparison with previous kit versions require separate measurements.
+[Codex approval steps](../README.md#approve-the-startup-hook-in-codex)
