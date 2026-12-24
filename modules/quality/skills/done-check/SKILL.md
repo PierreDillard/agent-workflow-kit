@@ -5,7 +5,7 @@ description: Use for task closure or a changed verification verdict to compare c
 
 # Closure check
 
-Match the acceptance criteria to actual checks on the current change. A failed or unverified required check blocks completion. Review the diff for complexity, readability, API, consistency and extensibility/reuse; inspect changed files and fix defects. Rerun affected checks after a fix.
+Match each acceptance criterion to current evidence, using the project-workflow evidence contract when coverage or freshness needs resolving. A failed or unverified required check blocks completion, including an omitted or stale required check. Review the diff for complexity, readability, API, consistency and extensibility/reuse; inspect changed files and fix defects. Rerun affected checks after a fix.
 
 Reuse valid evidence and the closure verdict while unchanged, including before an authorized commit. Record the outcome and exceptions in the task or response; a separate five-part report is useful only when requested or needed to resolve a defect. Closure or review never authorizes a commit.
 

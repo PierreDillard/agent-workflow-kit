@@ -26,9 +26,11 @@ validator: Observable completion proof
 {Repeat this step shape, including Signal, for every remaining step.}
 ## Acceptance criteria
 ## Validation
-{Checks actually run and results; independent review verdict + exact SHA if present, otherwise
-not reviewed; commit evidence separately when known, otherwise uncommitted or unknown.}
+{Criterion → check/observation → actual outcome, scope/limits, tested code state and result link.
+Mark missing or stale required evidence. Record review verdict + exact SHA and commit separately.}
 ## Files
 ## Constraints
 **Trace**: `type(scope): imperative sentence`
 ```
+
+Use the [shared evidence contract](../../project-workflow/references/verification.md#evidence) for existing or new tasks.

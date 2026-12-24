@@ -476,6 +476,11 @@ test('minimal: selected capabilities only, project context preserved, dry run no
   const installedTemplates = read(setup, '.claude/skills/write-task/references/templates.md');
   assert.equal(installedTemplates, rendered(readFileSync(join(repository, 'modules/tasks/skills/write-task/references/templates.md'), 'utf8')));
   assert.match(installedTemplates, /for every remaining step/);
+  assert.match(installedTemplates, /tested code state/);
+  const evidence = read(setup, '.codex/skills/project-workflow/references/verification.md');
+  assert.match(evidence, /missing, skipped, failed or stale required check blocks closure/);
+  assert.match(evidence, /A public contract must have evidence from its consumer/);
+  assert.match(evidence, /commit or HEAD with relevant local/);
   assert.equal(existsSync(join(setup.project, '.agents')), false);
   assert.match(read(setup, 'CLAUDE.md'), /^# Local rules/);
   assert.match(read(setup, 'AGENTS.md'), /^# Agent rules/);

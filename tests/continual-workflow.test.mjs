@@ -74,7 +74,11 @@ test('verify summary bounds output while preserving full logs and actual command
   assert.equal(result.status, 1);
   assert.equal(result.stderr, '');
   assert.ok(result.stdout.length < 4096);
-  const { results } = JSON.parse(result.stdout);
+  const { phase, results } = JSON.parse(result.stdout);
+  assert.equal(phase, 'standard');
+  assert.deepEqual(results.map(check => check.command), [
+    'echo good', 'printf "%100000s" x; echo diagnostic >&2; exit 17', 'exit 9',
+  ]);
   assert.deepEqual(results.map(check => check.code), [0, 17, 9]);
   assert.equal(readFileSync(results[0].logPath, 'utf8'), 'good\n');
   assert.equal(results[0].tail, undefined);
@@ -107,6 +111,40 @@ test('verify fails closed without checks and spends a single bounded command bud
   const success = ants('verify', '--config', 'checks.env', '--json');
   assert.equal(success.status, 0, success.stderr);
   assert.equal(JSON.parse(success.stdout).passed, true);
+});
+
+test('verification evidence distinguishes internal success from a missing or failing public contract', context => {
+  const { ants, write } = fixture(context);
+  // The consumer contract is fixed before the first run. Internal behavior is unchanged.
+  write('internal.mjs', 'export function encode() { return "ok"; }\n');
+  write('internal.test.mjs', 'import assert from "node:assert/strict"; import { encode } from "./internal.mjs"; assert.equal(encode(), "ok");\n');
+  write('consumer.test.mjs', 'import assert from "node:assert/strict"; import { encode } from "./public.mjs"; assert.equal(encode(), "ok");\n');
+  write('public.mjs', 'export {};\n');
+  write('checks.env', 'TEST_COMMAND=node internal.test.mjs\n');
+  const internalOnly = ants('verify', '--config', 'checks.env', '--json');
+  assert.equal(internalOnly.status, 0);
+  const partial = JSON.parse(internalOnly.stdout);
+  assert.equal(partial.passed, true);
+  assert.deepEqual(partial.results.map(({ name, command, code }) => [name, command, code]), [
+    ['test', 'node internal.test.mjs', 0],
+  ]);
+
+  write('checks.env', 'TEST_COMMAND=node internal.test.mjs\nACCEPTANCE_COMMAND=node consumer.test.mjs\n');
+  const missingExport = ants('verify', '--config', 'checks.env', '--json');
+  assert.equal(missingExport.status, 1);
+  assert.deepEqual(JSON.parse(missingExport.stdout).results.map(({ name, status }) => [name, status]), [
+    ['test', 'pass'], ['acceptance', 'fail'],
+  ]);
+  write('public.mjs', 'export { encode } from "./internal.mjs";\n');
+  const fixed = ants('verify', '--config', 'checks.env', '--json');
+  assert.equal(fixed.status, 0);
+  assert.equal(JSON.parse(fixed.stdout).results[1].code, 0);
+
+  // Changing the public boundary invalidates the previously successful acceptance result.
+  write('public.mjs', 'export {};\n');
+  const changed = ants('verify', '--config', 'checks.env', '--json');
+  assert.equal(changed.status, 1);
+  assert.equal(JSON.parse(changed.stdout).results[1].status, 'fail');
 });
 
 function refinement(context, { local = false } = {}) {

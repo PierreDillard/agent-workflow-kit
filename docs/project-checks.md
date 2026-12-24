@@ -47,8 +47,12 @@ Linux and macOS, keep verification commands in their original process group so t
 can stop them on timeout or interruption.
 
 Exit status 0 means at least one check ran and every selected check passed. With `--json`,
-stdout contains the report and command logs go to stderr. The report records outcomes and
-durations. Redirect stdout to a file if you want to link it as evidence.
+stdout contains the report and command logs go to stderr. The report records the requested phase
+(`phase`), selected commands (`results[].command`), outcomes and durations. Redirect stdout to a
+file if you want to link it as evidence. Compare selected commands with the task’s required
+checks. A successful phase establishes the results of its selected commands. Record scope and
+tested code state in the existing task Validation section. Rerun affected checks when their code,
+contract or check changes.
 
 ## Short verification output
 

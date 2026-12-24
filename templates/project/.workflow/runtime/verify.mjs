@@ -112,12 +112,12 @@ export async function verify(projectRoot, { config, integrity, json, phase, summ
     } else {
       result = await runCommand(projectRoot, command, remaining);
     }
-    results.push({ name, ...result });
+    results.push({ name, command, ...result });
     interrupted ||= result.status === 'interrupted';
   }
 
   const passed = results.length > 0 && results.every(result => result.status === 'pass');
-  if (json) console.log(JSON.stringify({ schemaVersion: 1, passed, results }, null, 2));
+  if (json) console.log(JSON.stringify({ schemaVersion: 1, phase: phase ?? 'standard', passed, results }, null, 2));
   else {
     for (const { name, status, durationMs, code, signal, message, logPath, tail, warnings = [] } of results) {
       const details = [durationMs === undefined ? null : durationMs + ' ms',

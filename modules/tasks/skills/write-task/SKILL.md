@@ -69,6 +69,8 @@ Tests of pure deterministic logic remain valid for their own invariant.
 
 ## Status and evidence
 
+Use the [shared evidence contract](../project-workflow/references/verification.md#evidence) in the existing Validation section.
+
 Task frontmatter `status` is authoritative; README is a derived navigation index. On starting,
 set frontmatter to `in-progress`, then reflect it in the index. Before completing implementation
 or writing a handoff, reconcile acceptance checks and actual Validation, then frontmatter, then
@@ -79,8 +81,7 @@ as `implemented` or `reviewed`. Never leave a proven implementation `pending`.
 `reviewed` is unavailable without Quality; it requires `review-gate` approval for the exact source SHA, regardless of risk; a later
 source change invalidates approval and returns status to `implemented`. `done-check` alone leaves
 status `implemented`. A commit is separate evidence, not a status or proof of review.
-Record the reason for `blocked`. Missing files or contradictory evidence must be reported, never
-filled with invented completion. Status-only updates are direct edits, not task restructuring.
+Record the reason for `blocked`. Report missing files or contradictory evidence. Update status directly in the existing task and row.
 Record a cancelled task's reason. Archive retired tasks through `doc-pattern`, preserving
 their state and evidence behind the archive index.
 
